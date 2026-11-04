@@ -29,3 +29,4 @@ This is a lightweight Node.js backend server implementing all API endpoints requ
 - `GET /motonav_api/api/photos/index.php`
 - `POST /motonav_api/api/photos/upload.php`
 - `GET /motonav_api/api/fuel/stations.php`
+x
