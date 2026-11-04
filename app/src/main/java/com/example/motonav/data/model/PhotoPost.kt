@@ -10,5 +10,5 @@ data class PhotoPost(
     val tags: List<String> = emptyList(),
     val timestamp: String,
     val isUploadedRemote: Boolean = false,
-    val uploaderName: String = "Alex Rider"
+    val uploaderName: String = "Rider"
 )

@@ -1,6 +1,7 @@
 package com.example.motonav.data.repository
 
 import com.example.motonav.data.local.AppDatabase
+import com.example.motonav.data.local.DataStoreManager
 import com.example.motonav.data.model.RideHistory
 import com.example.motonav.data.model.RouteType
 import com.example.motonav.data.remote.ApiClient
@@ -10,9 +11,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class RidesRepository(
+    private val dataStoreManager: DataStoreManager? = null,
     private val apiService: MotoNavApiService = ApiClient.apiService
 ) {
 
@@ -21,13 +24,19 @@ class RidesRepository(
 
     init {
         CoroutineScope(Dispatchers.IO).launch {
-            refreshRides()
+            val currentUserId = dataStoreManager?.userIdFlow?.first() ?: ""
+            if (currentUserId.isNotBlank()) {
+                refreshRides(currentUserId)
+            }
         }
     }
 
-    suspend fun refreshRides(userId: String = "user_1") {
+    suspend fun refreshRides(userId: String = "") {
+        val resolvedUserId = if (userId.isNotBlank()) userId else (dataStoreManager?.userIdFlow?.first() ?: "")
+        if (resolvedUserId.isBlank()) return
+
         try {
-            val response = apiService.getRideHistory(userId)
+            val response = apiService.getRideHistory(resolvedUserId)
             if (response.isSuccessful && response.body()?.data != null) {
                 val rides = response.body()!!.data!!
                 _rideHistory.value = rides
@@ -43,8 +52,10 @@ class RidesRepository(
         fuelCostInr: Double,
         routeType: RouteType,
         bikeModel: String,
-        userId: String = "user_1"
+        userId: String = ""
     ): RideHistory {
+        val resolvedUserId = if (userId.isNotBlank()) userId else (dataStoreManager?.userIdFlow?.first() ?: "")
+
         val newRide = RideHistory(
             id = "ride_${System.currentTimeMillis()}",
             title = title,
@@ -59,18 +70,20 @@ class RidesRepository(
         AppDatabase.addRideHistory(newRide)
         _rideHistory.value = AppDatabase.rideHistory.value
 
-        try {
-            val body = mapOf(
-                "title" to title,
-                "distanceKm" to distanceKm,
-                "durationMinutes" to durationMinutes,
-                "fuelCostInr" to fuelCostInr,
-                "routeType" to routeType.name,
-                "bikeModel" to bikeModel
-            )
-            apiService.recordRide(userId, body)
-            refreshRides(userId)
-        } catch (_: Exception) {}
+        if (resolvedUserId.isNotBlank()) {
+            try {
+                val body = mapOf(
+                    "title" to title,
+                    "distanceKm" to distanceKm,
+                    "durationMinutes" to durationMinutes,
+                    "fuelCostInr" to fuelCostInr,
+                    "routeType" to routeType.name,
+                    "bikeModel" to bikeModel
+                )
+                apiService.recordRide(resolvedUserId, body)
+                refreshRides(resolvedUserId)
+            } catch (_: Exception) {}
+        }
 
         return newRide
     }

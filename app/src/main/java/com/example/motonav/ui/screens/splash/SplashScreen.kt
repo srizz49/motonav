@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.TwoWheeler
@@ -49,7 +49,13 @@ fun SplashScreen(navController: NavController) {
         delay(400)
 
         val isLoggedIn = AppModule.authRepository.isLoggedIn.first()
-        val targetScreen = if (isLoggedIn) Screen.Home.route else Screen.Welcome.route
+        val targetScreen = if (isLoggedIn) {
+            // Strictly validate token against MySQL backend before allowing entry
+            val sessionResult = AppModule.authRepository.validateSession()
+            if (sessionResult.isSuccess) Screen.Home.route else Screen.Welcome.route
+        } else {
+            Screen.Welcome.route
+        }
 
         navController.navigate(targetScreen) {
             popUpTo(Screen.Splash.route) { inclusive = true }
@@ -66,26 +72,37 @@ fun SplashScreen(navController: NavController) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.TwoWheeler,
-                contentDescription = "MotoNav Logo",
-                tint = MotoOrange,
+            Box(
                 modifier = Modifier
                     .size(100.dp)
-                    .scale(scale.value)
-            )
-            Spacer(modifier = Modifier.height(24.dp))
+                    .scale(scale.value),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.TwoWheeler,
+                    contentDescription = "MotoNav Logo",
+                    tint = MotoOrange,
+                    modifier = Modifier.size(80.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             Text(
-                text = "MotoNav",
-                fontSize = 38.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                text = "MOTONAV",
+                fontSize = 32.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = TextPrimary,
+                letterSpacing = 4.sp
             )
-            Spacer(modifier = Modifier.height(8.dp))
+
+            Spacer(modifier = Modifier.height(4.dp))
+
             Text(
-                text = "Your Ride. Your Route. Your Adventure.",
+                text = "Smart Bike Trip Planner",
                 fontSize = 14.sp,
-                color = TextSecondary
+                color = TextSecondary,
+                letterSpacing = 1.sp
             )
         }
     }

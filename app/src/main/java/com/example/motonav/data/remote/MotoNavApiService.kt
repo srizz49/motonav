@@ -24,6 +24,12 @@ interface MotoNavApiService {
     @POST("api/auth/register.php")
     suspend fun register(@Body body: Map<String, String>): Response<ApiResponse<User>>
 
+    @POST("api/auth/validate.php")
+    suspend fun validateSession(@Body body: Map<String, String>): Response<ApiResponse<User>>
+
+    @POST("api/auth/logout.php")
+    suspend fun logout(@Body body: Map<String, String>): Response<ApiResponse<Unit>>
+
     @GET("api/profile/get.php")
     suspend fun getProfile(@Query("user_id") userId: String): Response<ApiResponse<User>>
 
@@ -85,4 +91,3 @@ interface MotoNavApiService {
     @GET("api/fuel/stations.php")
     suspend fun getFuelData(): Response<ApiResponse<FuelResponse>>
 }
-

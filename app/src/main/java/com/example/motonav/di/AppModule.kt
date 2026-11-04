@@ -37,8 +37,8 @@ object AppModule {
     val routeRepository by lazy { RouteRepository() }
     val fuelRepository by lazy { FuelRepository(getDataStoreManager()) }
     val photoRepository by lazy { PhotoRepository() }
-    val exploreRepository by lazy { ExploreRepository() }
-    val ridesRepository by lazy { RidesRepository() }
+    val exploreRepository by lazy { ExploreRepository(getDataStoreManager()) }
+    val ridesRepository by lazy { RidesRepository(getDataStoreManager()) }
     val profileRepository by lazy { ProfileRepository(getDataStoreManager()) }
 
     fun provideAuthViewModel(): AuthViewModel = AuthViewModel(authRepository)

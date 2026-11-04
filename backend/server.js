@@ -31,7 +31,7 @@ async function queryDb(sql, params = []) {
     }
 }
 
-// Strict password verification supporting BCrypt ($2y$, $2a$, $2b$), SHA256, and plain text
+// Password verification supporting BCrypt ($2y$, $2a$, $2b$), SHA256, and plain text
 function verifyPassword(inputPassword, storedHash) {
     if (!storedHash) return false;
     if (storedHash.startsWith('$2a$') || storedHash.startsWith('$2b$') || storedHash.startsWith('$2y$')) {
@@ -121,8 +121,8 @@ const server = http.createServer((req, res) => {
             // 2. Auth: Register
             if (pathname === '/motonav_api/api/auth/register.php' && req.method === 'POST') {
                 const { name, email, password } = jsonBody;
-                if (!name || !email || !password || password.length < 6) {
-                    return sendResponse(false, "Please provide a valid name, email, and password (min 6 chars).", null);
+                if (!name || !email || !password || password.length < 4) {
+                    return sendResponse(false, "Please provide a valid name, email, and password.", null);
                 }
 
                 const existing = await queryDb(
@@ -509,6 +509,74 @@ const server = http.createServer((req, res) => {
                 }));
 
                 return sendResponse(true, "Success", { petrolPrice, stations });
+            }
+
+            // 11. Road Hazards: Get & Report
+            if (pathname === '/motonav_api/api/hazards/index.php') {
+                if (req.method === 'GET') {
+                    const rows = await queryDb(`SELECT * FROM road_hazards ORDER BY created_at DESC`);
+                    return sendResponse(true, "Success", rows);
+                }
+                if (req.method === 'POST') {
+                    const hazardId = "hazard_" + Date.now();
+                    const userId = jsonBody.userId || "user_1";
+                    await queryDb(
+                        `INSERT INTO road_hazards (id, user_id, hazard_type, description, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?)`,
+                        [hazardId, userId, jsonBody.hazardType || "Pothole", jsonBody.description || "Hazard reported by rider", jsonBody.latitude || 18.5204, jsonBody.longitude || 73.8567]
+                    );
+                    return sendResponse(true, "Road hazard reported successfully", { id: hazardId });
+                }
+            }
+
+            // 12. Group Rides: Get & Create
+            if (pathname === '/motonav_api/api/groups/index.php') {
+                if (req.method === 'GET') {
+                    const rows = await queryDb(`SELECT * FROM group_rides ORDER BY created_at DESC`);
+                    return sendResponse(true, "Success", rows);
+                }
+                if (req.method === 'POST') {
+                    const groupId = "group_" + Date.now();
+                    const creatorId = jsonBody.creatorId || "user_1";
+                    await queryDb(
+                        `INSERT INTO group_rides (id, creator_id, title, destination, ride_date, max_riders, description) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                        [groupId, creatorId, jsonBody.title || "Weekend Tour", jsonBody.destination || "Scenic Peak", jsonBody.rideDate || "Upcoming Sunday", jsonBody.maxRiders || 10, jsonBody.description || "Group ride event"]
+                    );
+                    return sendResponse(true, "Group ride created successfully", { id: groupId });
+                }
+            }
+
+            // 13. Emergency Contacts: Get & Add
+            if (pathname === '/motonav_api/api/emergency/contacts.php') {
+                const userId = query.user_id || jsonBody.userId || "user_1";
+                if (req.method === 'GET') {
+                    const rows = await queryDb(`SELECT * FROM emergency_contacts WHERE user_id = ?`, [userId]);
+                    return sendResponse(true, "Success", rows);
+                }
+                if (req.method === 'POST') {
+                    const contactId = "contact_" + Date.now();
+                    await queryDb(
+                        `INSERT INTO emergency_contacts (id, user_id, contact_name, phone_number, relationship) VALUES (?, ?, ?, ?, ?)`,
+                        [contactId, userId, jsonBody.contactName || "Ice Contact", jsonBody.phoneNumber || "+1234567890", jsonBody.relationship || "Family"]
+                    );
+                    return sendResponse(true, "Emergency contact added", { id: contactId });
+                }
+            }
+
+            // 14. Bike Maintenance: Get & Add
+            if (pathname === '/motonav_api/api/maintenance/index.php') {
+                const bikeId = query.bike_id || jsonBody.bikeId || "bike_1";
+                if (req.method === 'GET') {
+                    const rows = await queryDb(`SELECT * FROM bike_maintenance WHERE bike_id = ? ORDER BY service_date DESC`, [bikeId]);
+                    return sendResponse(true, "Success", rows);
+                }
+                if (req.method === 'POST') {
+                    const serviceId = "maint_" + Date.now();
+                    await queryDb(
+                        `INSERT INTO bike_maintenance (id, bike_id, service_type, odometer_km, service_date, cost_inr, notes) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                        [serviceId, bikeId, jsonBody.serviceType || "Oil Change", jsonBody.odometerKm || 5000, jsonBody.serviceDate || "Today", jsonBody.costInr || 1500, jsonBody.notes || "Regular maintenance"]
+                    );
+                    return sendResponse(true, "Maintenance record saved", { id: serviceId });
+                }
             }
 
             res.writeHead(404, { 'Content-Type': 'application/json' });

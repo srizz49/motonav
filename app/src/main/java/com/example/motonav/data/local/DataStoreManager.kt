@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.motonav.data.model.User
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -20,6 +21,8 @@ class DataStoreManager(private val context: Context) {
         val KEY_USER_ID = stringPreferencesKey("user_id")
         val KEY_USER_NAME = stringPreferencesKey("user_name")
         val KEY_USER_EMAIL = stringPreferencesKey("user_email")
+        val KEY_AUTH_TOKEN = stringPreferencesKey("auth_token")
+        val KEY_SERVER_BASE_URL = stringPreferencesKey("server_base_url")
         val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val KEY_PETROL_PRICE_INR = doublePreferencesKey("petrol_price_inr")
         val KEY_DEFAULT_BIKE_ID = stringPreferencesKey("default_bike_id")
@@ -41,6 +44,14 @@ class DataStoreManager(private val context: Context) {
         prefs[KEY_USER_EMAIL] ?: ""
     }
 
+    val authTokenFlow: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[KEY_AUTH_TOKEN] ?: ""
+    }
+
+    val serverBaseUrlFlow: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[KEY_SERVER_BASE_URL] ?: ""
+    }
+
     val onboardingCompletedFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
         prefs[KEY_ONBOARDING_COMPLETED] ?: false
     }
@@ -53,12 +64,52 @@ class DataStoreManager(private val context: Context) {
         prefs[KEY_DEFAULT_BIKE_ID] ?: ""
     }
 
-    suspend fun setLoggedIn(isLoggedIn: Boolean, name: String = "", email: String = "", userId: String = "") {
+    /**
+     * Persist complete user session upon genuine backend verification.
+     */
+    suspend fun saveSession(user: User) {
         context.dataStore.edit { prefs ->
-            prefs[KEY_IS_LOGGED_IN] = isLoggedIn
-            if (name.isNotEmpty()) prefs[KEY_USER_NAME] = name
-            if (email.isNotEmpty()) prefs[KEY_USER_EMAIL] = email
-            if (userId.isNotEmpty()) prefs[KEY_USER_ID] = userId
+            prefs[KEY_IS_LOGGED_IN] = true
+            prefs[KEY_USER_ID] = user.id
+            prefs[KEY_USER_NAME] = user.name
+            prefs[KEY_USER_EMAIL] = user.email
+            user.token?.let {
+                if (it.isNotBlank()) {
+                    prefs[KEY_AUTH_TOKEN] = it
+                }
+            }
+        }
+    }
+
+    /**
+     * Complete cleanup of local authentication credentials upon logout.
+     */
+    suspend fun clearSession() {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_IS_LOGGED_IN] = false
+            prefs.remove(KEY_USER_ID)
+            prefs.remove(KEY_USER_NAME)
+            prefs.remove(KEY_USER_EMAIL)
+            prefs.remove(KEY_AUTH_TOKEN)
+        }
+    }
+
+    suspend fun setServerBaseUrl(url: String) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_SERVER_BASE_URL] = url
+        }
+    }
+
+    suspend fun setLoggedIn(isLoggedIn: Boolean, name: String = "", email: String = "", userId: String = "") {
+        if (!isLoggedIn) {
+            clearSession()
+        } else {
+            context.dataStore.edit { prefs ->
+                prefs[KEY_IS_LOGGED_IN] = true
+                if (name.isNotEmpty()) prefs[KEY_USER_NAME] = name
+                if (email.isNotEmpty()) prefs[KEY_USER_EMAIL] = email
+                if (userId.isNotEmpty()) prefs[KEY_USER_ID] = userId
+            }
         }
     }
 
