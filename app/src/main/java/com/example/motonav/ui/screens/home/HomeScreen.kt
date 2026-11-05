@@ -23,10 +23,8 @@ import androidx.compose.material.icons.filled.AltRoute
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -121,27 +119,6 @@ fun HomeScreen(
                 ),
                 shape = RoundedCornerShape(14.dp)
             )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Weather banner card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Thermostat, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(32.dp))
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(text = "Riding Forecast", fontSize = 12.sp, color = TextSecondary)
-                    Text(text = state.weatherCondition, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                }
-            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
