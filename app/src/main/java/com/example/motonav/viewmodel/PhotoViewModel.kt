@@ -2,6 +2,7 @@ package com.example.motonav.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.motonav.ai.PhotoAiClassifier
 import com.example.motonav.data.model.PhotoPost
 import com.example.motonav.data.repository.PhotoRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,11 +38,27 @@ class PhotoViewModel(
     }
 
     fun onImageSelected(uriString: String) {
-        _addPhotoState.value = _addPhotoState.value.copy(selectedImageUri = uriString, errorMessage = null)
+        val aiClassifier = PhotoAiClassifier()
+        val aiTags = aiClassifier.generateSmartTags(uriString, _addPhotoState.value.caption)
+        val suggestedTagsStr = aiTags.joinToString(", ")
+
+        _addPhotoState.value = _addPhotoState.value.copy(
+            selectedImageUri = uriString,
+            tagsInput = suggestedTagsStr,
+            errorMessage = null
+        )
     }
 
     fun onCaptionChanged(caption: String) {
-        _addPhotoState.value = _addPhotoState.value.copy(caption = caption)
+        val uri = _addPhotoState.value.selectedImageUri
+        val aiClassifier = PhotoAiClassifier()
+        val aiTags = aiClassifier.generateSmartTags(uri ?: "", caption)
+        val suggestedTagsStr = aiTags.joinToString(", ")
+
+        _addPhotoState.value = _addPhotoState.value.copy(
+            caption = caption,
+            tagsInput = suggestedTagsStr
+        )
     }
 
     fun onLocationNameChanged(location: String) {

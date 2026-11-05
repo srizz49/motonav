@@ -19,12 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ElectricBike
-import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -86,6 +83,74 @@ fun RouteComparisonScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        // AI Route Recommendation Card
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { navController.navigate(Screen.ScenicRouteDetails.route) },
+            colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+            border = BorderStroke(1.5.dp, MotoOrange),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = "AI", tint = MotoOrange, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = "AI Route Recommendation", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .background(ScenicGreen.copy(alpha = 0.2f), shape = RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(text = "TOP PICK", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ScenicGreen)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "🌄 Scenic Score: 91/100", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = "📍 Distance: 185 km", fontSize = 13.sp, color = TextSecondary)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = "⏱️ Time: 4h 20m", fontSize = 13.sp, color = TextSecondary)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = "📸 Scenic Places: 8", fontSize = 13.sp, color = TextSecondary)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "🏍️ Predicted Mileage: 36.5 km/L", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MotoOrange)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = "⛽ Fuel Required: 5.07 L", fontSize = 13.sp, color = TextSecondary)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = "💰 Estimated Fuel Cost: ₹532", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(
+                    onClick = { navController.navigate(Screen.ScenicRouteDetails.route) },
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(text = "View Scenic Route", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(text = "Compare All Routes", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Scenic Route Card
         RouteCard(

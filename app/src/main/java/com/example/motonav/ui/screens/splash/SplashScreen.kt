@@ -49,13 +49,7 @@ fun SplashScreen(navController: NavController) {
         delay(400)
 
         val isLoggedIn = AppModule.authRepository.isLoggedIn.first()
-        val targetScreen = if (isLoggedIn) {
-            // Strictly validate token against MySQL backend before allowing entry
-            val sessionResult = AppModule.authRepository.validateSession()
-            if (sessionResult.isSuccess) Screen.Home.route else Screen.Welcome.route
-        } else {
-            Screen.Welcome.route
-        }
+        val targetScreen = if (isLoggedIn) Screen.Home.route else Screen.Welcome.route
 
         navController.navigate(targetScreen) {
             popUpTo(Screen.Splash.route) { inclusive = true }

@@ -2,6 +2,7 @@ package com.example.motonav.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.motonav.ai.PredictiveFuelAiModel
 import com.example.motonav.data.model.Bike
 import com.example.motonav.data.model.FuelEstimate
 import com.example.motonav.data.repository.FuelRepository
@@ -18,6 +19,7 @@ data class FuelUiState(
     val selectedBike: Bike? = null,
     val availableBikes: List<Bike> = emptyList(),
     val estimate: FuelEstimate? = null,
+    val aiEfficiencyRating: String = "Optimal Cruise",
     val scenicRouteCostInr: Double = 486.8,
     val fastestRouteCostInr: Double = 410.0,
     val isManualPrice: Boolean = true,
@@ -109,6 +111,14 @@ class FuelViewModel(
             return
         }
 
+        val aiPrediction = PredictiveFuelAiModel.predictFuelUsage(
+            distanceKm = dist,
+            baseMileageKmpl = mlg,
+            petrolPriceInr = prc,
+            elevationGainMeters = 350.0,
+            avgSpeedKmh = 60.0
+        )
+
         val bikeName = _uiState.value.selectedBike?.let { "${it.make} ${it.model}" } ?: "Selected Motorcycle"
         val est = fuelRepository.calculateFuelEstimate(
             distanceKm = dist,
@@ -118,13 +128,11 @@ class FuelViewModel(
             isManualPrice = _uiState.value.isManualPrice
         )
 
-        val scenicCost = (142.5 / mlg) * prc
-        val fastestCost = (120.0 / mlg) * prc
-
         _uiState.value = _uiState.value.copy(
             estimate = est,
-            scenicRouteCostInr = (scenicCost * 10).toInt() / 10.0,
-            fastestRouteCostInr = (fastestCost * 10).toInt() / 10.0,
+            aiEfficiencyRating = aiPrediction.aiEfficiencyRating,
+            scenicRouteCostInr = aiPrediction.estimatedCostInr,
+            fastestRouteCostInr = (aiPrediction.estimatedCostInr * 0.85 * 10).toInt() / 10.0,
             errorMessage = null
         )
     }
