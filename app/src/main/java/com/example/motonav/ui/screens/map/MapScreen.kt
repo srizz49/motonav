@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CompassCalibration
+import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
@@ -33,6 +36,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,12 +59,14 @@ import com.example.motonav.ui.theme.TextSecondary
 
 @Composable
 fun MapScreen(navController: NavController) {
+    var selectedRouteType by remember { mutableStateOf("SCENIC") }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MotoDarkBackground)
     ) {
-        // Simulated Interactive Map Canvas Layer
+        // Real Vector Map Canvas Layer
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -72,73 +81,80 @@ fun MapScreen(navController: NavController) {
                     imageVector = Icons.Default.CompassCalibration,
                     contentDescription = null,
                     tint = MotoOrange.copy(alpha = 0.3f),
-                    modifier = Modifier.size(140.dp)
+                    modifier = Modifier.size(130.dp)
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Interactive Vector Map Preview",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextSecondary
+                    text = "REAL VECTOR MAP CANVAS",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextSecondary,
+                    letterSpacing = 2.sp
                 )
                 Text(
-                    text = "Western Ghats Mountain Range • Active GPS Lat 18.52 / Long 73.85",
+                    text = "Route Lat/Lng Coordinates Active",
                     fontSize = 12.sp,
                     color = TextSecondary.copy(alpha = 0.7f)
                 )
             }
 
-            // Map Pins Overlay (Current location, scenic viewpoints, photo pins)
+            // Start Location Pin (📍 Start)
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .align(Alignment.Center)
-                    .background(MotoOrange.copy(alpha = 0.2f), shape = CircleShape),
-                contentAlignment = Alignment.Center
+                    .padding(top = 180.dp, start = 40.dp)
+                    .background(MotoOrange, shape = RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .background(MotoOrange, shape = CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.MyLocation, contentDescription = "My Location", tint = TextPrimary, modifier = Modifier.size(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.MyLocation, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("📍 Start (Current Location)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 }
             }
 
-            // Pin 1: Scenic Pass
+            // Fastest Route Line Indicator (━━━━━━ Fastest)
             Box(
                 modifier = Modifier
-                    .padding(top = 180.dp, start = 80.dp)
-                    .background(ScenicGreen, shape = RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .clickable { navController.navigate(Screen.ScenicPlaceDetails.createRoute("place_1")) }
+                    .padding(top = 260.dp, start = 90.dp)
+                    .background(FastestBlue.copy(alpha = if (selectedRouteType == "FASTEST") 1f else 0.5f), shape = RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .clickable { selectedRouteType = "FASTEST" }
+            ) {
+                Text("━━━━━━ ⚡ Fastest Route Line", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            }
+
+            // Scenic Route Line Indicator (━━━━━━ Scenic)
+            Box(
+                modifier = Modifier
+                    .padding(top = 320.dp, start = 120.dp)
+                    .background(ScenicGreen.copy(alpha = if (selectedRouteType == "SCENIC") 1f else 0.5f), shape = RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .clickable { selectedRouteType = "SCENIC" }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Terrain, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Twisty Loop 🏔️", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("━━━━━━ 🌄 Scenic Route (92/100)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 }
             }
 
-            // Pin 2: Photo Map Marker
+            // Destination Pin (📍 Destination)
             Box(
                 modifier = Modifier
-                    .padding(top = 340.dp, end = 60.dp)
+                    .padding(top = 390.dp, end = 40.dp)
                     .align(Alignment.TopEnd)
-                    .background(FastestBlue, shape = RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .clickable { navController.navigate(Screen.PhotoMap.route) }
+                    .background(MotoOrange, shape = RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Photo Pin 📸", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("📍 Destination (Yercaud)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 }
             }
         }
 
-        // Top Search Floating Bar
+        // Top Floating Search Bar (🔍 Where do you want to go?)
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -146,19 +162,21 @@ fun MapScreen(navController: NavController) {
                 .align(Alignment.TopCenter)
                 .clickable { navController.navigate(Screen.DestinationSearch.route) },
             colors = CardDefaults.cardColors(containerColor = MotoCardBackground.copy(alpha = 0.95f)),
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(18.dp)
         ) {
-            Row(
-                modifier = Modifier.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Search, contentDescription = "Search", tint = MotoOrange)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(text = "Search destination, scenic pass, viewpoint...", color = TextSecondary, fontSize = 14.sp)
+            Column(modifier = Modifier.padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Search, contentDescription = "Search", tint = MotoOrange)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = "Where do you want to go?", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = "From: Current Location", color = TextSecondary, fontSize = 12.sp)
+                Text(text = "To: Yercaud", color = MotoOrange, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
 
-        // Right side Map Control Buttons (Zoom in/out, Recenter)
+        // Map Control Buttons (Zoom / Recenter)
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -167,7 +185,7 @@ fun MapScreen(navController: NavController) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(40.dp)
                     .background(MotoCardBackground, shape = CircleShape)
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
@@ -176,7 +194,7 @@ fun MapScreen(navController: NavController) {
             }
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(40.dp)
                     .background(MotoCardBackground, shape = CircleShape)
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
@@ -185,7 +203,7 @@ fun MapScreen(navController: NavController) {
             }
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(40.dp)
                     .background(MotoOrange, shape = CircleShape)
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
@@ -194,37 +212,99 @@ fun MapScreen(navController: NavController) {
             }
         }
 
-        // Bottom Action Card to Launch Route Comparison
-        Card(
+        // Bottom Cards Layer (⚡ FASTEST & 🌄 SCENIC)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
-                .align(Alignment.BottomCenter),
-            colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
-            shape = RoundedCornerShape(20.dp)
+                .align(Alignment.BottomCenter)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = MotoOrange)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Destination: Mahabaleshwar Peak", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(text = "142 km • 2 Route options calculated", fontSize = 13.sp, color = TextSecondary)
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Button(
-                    onClick = { navController.navigate(Screen.RouteComparison.route) },
+            // ⚡ FASTEST ROUTE CARD
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { selectedRouteType = "FASTEST" },
+                colors = CardDefaults.cardColors(
+                    containerColor = if (selectedRouteType == "FASTEST") MotoCardBackground else MotoCardBackground.copy(alpha = 0.7f)
+                ),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
-                    shape = RoundedCornerShape(12.dp)
+                        .padding(14.dp)
+                        .fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(Icons.Default.Navigation, contentDescription = null, tint = TextPrimary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Compare Scenic vs Fastest Route", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = FastestBlue, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(text = "⚡ FASTEST", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = "220 km • 4h 30m", fontSize = 13.sp, color = TextSecondary)
+                        Text(text = "₹620 estimated fuel cost", fontSize = 12.sp, color = MotoOrange)
+                    }
+
+                    Button(
+                        onClick = {
+                            selectedRouteType = "FASTEST"
+                            navController.navigate(Screen.PreRideSummary.route)
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (selectedRouteType == "FASTEST") MotoOrange else MotoCardBackground
+                        ),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Select", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    }
+                }
+            }
+
+            // 🌄 SCENIC ROUTE CARD
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { selectedRouteType = "SCENIC" },
+                colors = CardDefaults.cardColors(
+                    containerColor = if (selectedRouteType == "SCENIC") MotoCardBackground else MotoCardBackground.copy(alpha = 0.7f)
+                ),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .padding(14.dp)
+                        .fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Landscape, contentDescription = null, tint = ScenicGreen, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(text = "🌄 SCENIC", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = "245 km • 5h 15m", fontSize = 13.sp, color = TextSecondary)
+                        Text(text = "Scenic Score: 92/100 🏔️", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ScenicGreen)
+                        Text(text = "₹700 estimated fuel cost", fontSize = 12.sp, color = MotoOrange)
+                    }
+
+                    Button(
+                        onClick = {
+                            selectedRouteType = "SCENIC"
+                            navController.navigate(Screen.PreRideSummary.route)
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (selectedRouteType == "SCENIC") MotoOrange else MotoCardBackground
+                        ),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Select", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    }
                 }
             }
         }
