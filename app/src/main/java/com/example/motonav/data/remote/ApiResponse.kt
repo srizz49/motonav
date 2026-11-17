@@ -1,5 +1,7 @@
 package com.example.motonav.data.remote
 
+import com.example.motonav.data.model.RouteInfo
+
 data class ApiResponse<T>(
     val success: Boolean,
     val message: String,
@@ -7,8 +9,8 @@ data class ApiResponse<T>(
 )
 
 data class RouteResponse(
-    val scenic: com.example.motonav.data.model.RouteInfo,
-    val fastest: com.example.motonav.data.model.RouteInfo
+    val scenic: RouteInfo? = null,
+    val fastest: RouteInfo? = null
 )
 
 data class FuelStationDto(
@@ -29,4 +31,3 @@ data class FuelResponse(
 data class ToggleSaveResponse(
     val isSaved: Boolean
 )
-

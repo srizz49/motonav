@@ -73,9 +73,9 @@ class RouteRepository(
             val response = apiService.getRoutes()
             if (response.isSuccessful && response.body()?.data != null) {
                 val data = response.body()!!.data!!
-                _scenicRoute.value = data.scenic
-                _fastestRoute.value = data.fastest
-                _waypoints.value = data.scenic.waypoints
+                data.scenic?.let { _scenicRoute.value = it }
+                data.fastest?.let { _fastestRoute.value = it }
+                data.scenic?.waypoints?.let { _waypoints.value = it }
             }
         } catch (_: Exception) {}
     }
