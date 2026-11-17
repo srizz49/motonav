@@ -120,7 +120,7 @@ fun ExploreScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { navController.navigate(Screen.ScenicPlaceDetails.createRoute(place.id)) },
+                        .clickable { navController.navigate(Screen.RouteComparison.route) },
                     colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
                     shape = RoundedCornerShape(18.dp)
                 ) {

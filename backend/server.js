@@ -267,76 +267,9 @@ const server = http.createServer((req, res) => {
                 }
             }
 
-            // 6. Places: Index & Toggle Save
-            if (pathname === '/motonav_api/api/places/index.php' && req.method === 'GET') {
-                const userId = query.user_id || "user_1";
-                const rows = await queryDb(
-                    `SELECT p.id, p.name, p.category, p.description, p.image_url as imageUrl,
-                            p.rating, p.review_count as reviewCount, p.distance_km as distanceKm,
-                            p.latitude, p.longitude,
-                            (CASE WHEN s.place_id IS NOT NULL THEN 1 ELSE 0 END) as isSaved
-                     FROM scenic_places p
-                     LEFT JOIN saved_places s ON p.id = s.place_id AND s.user_id = ?`,
-                    [userId]
-                );
-
-                const places = rows.map(r => ({
-                    id: r.id,
-                    name: r.name,
-                    category: r.category,
-                    description: r.description,
-                    imageUrl: r.imageUrl,
-                    rating: Number(r.rating),
-                    reviewCount: Number(r.reviewCount),
-                    distanceKm: Number(r.distanceKm),
-                    latitude: Number(r.latitude),
-                    longitude: Number(r.longitude),
-                    isSaved: Boolean(r.isSaved)
-                }));
-
-                return sendResponse(true, "Success", places);
-            }
-
-            if (pathname === '/motonav_api/api/places/toggle_save.php' && req.method === 'POST') {
-                const { userId = "user_1", placeId } = jsonBody;
-                if (!placeId) return sendResponse(false, "placeId is required", null);
-
-                const saved = await queryDb(
-                    `SELECT * FROM saved_places WHERE user_id = ? AND place_id = ?`,
-                    [userId, placeId]
-                );
-
-                if (saved.length > 0) {
-                    await queryDb(`DELETE FROM saved_places WHERE user_id = ? AND place_id = ?`, [userId, placeId]);
-                    return sendResponse(true, "Place removed from saved", { isSaved: false });
-                } else {
-                    await queryDb(`INSERT INTO saved_places (user_id, place_id) VALUES (?, ?)`, [userId, placeId]);
-                    return sendResponse(true, "Place saved", { isSaved: true });
-                }
-            }
-
-            // 7. Routes: Index
+            // 6. Routes: Index
             if (pathname === '/motonav_api/api/routes/index.php' && req.method === 'GET') {
                 const routeData = {
-                    scenic: {
-                        id: "route_scenic",
-                        title: "Western Ghats Twisties & Waterfalls",
-                        startLocationName: "Pune City",
-                        destinationName: "Mahabaleshwar Peak",
-                        type: "SCENIC",
-                        distanceKm: 142.5,
-                        durationMinutes: 195,
-                        scenicScore: 9,
-                        twistyScore: 9,
-                        waypoints: [
-                            { id: "wp_1", name: "Lonavala Viewpoint", address: "NH 48, Lonavala", latitude: 18.7557, longitude: 73.4091, isStopover: true, isScenicViewpoint: true },
-                            { id: "wp_2", name: "Khandala Hairpin Bend", address: "Ghat Section", latitude: 18.7610, longitude: 73.3762, isStopover: false, isScenicViewpoint: true },
-                            { id: "wp_3", name: "Tiger Point Refreshments", address: "Amby Valley Rd", latitude: 18.6942, longitude: 73.3812, isStopover: true, isScenicViewpoint: true }
-                        ],
-                        estimatedFuelCostInr: 486.5,
-                        roadConditions: "Smooth mountain curves, 12 hairpin bends, lush scenic vistas",
-                        description: "Selected for maximum riding enjoyment with sweeping valley views and motorcycling hotspots."
-                    },
                     fastest: {
                         id: "route_fastest",
                         title: "NH-48 Express Corridor",
@@ -356,7 +289,7 @@ const server = http.createServer((req, res) => {
                 return sendResponse(true, "Success", routeData);
             }
 
-            // 8. Rides: Get & Record
+            // 7. Rides: Get & Record
             if (pathname === '/motonav_api/api/rides/index.php') {
                 const userId = query.user_id || jsonBody.userId || "user_1";
 
@@ -402,7 +335,7 @@ const server = http.createServer((req, res) => {
                             dur,
                             avgSpeed,
                             Number(jsonBody.fuelCostInr) || 200.0,
-                            jsonBody.routeType || "SCENIC",
+                            jsonBody.routeType || "FASTEST",
                             jsonBody.bikeModel || "Custom Motorcycle"
                         ]
                     );
@@ -415,7 +348,7 @@ const server = http.createServer((req, res) => {
                         durationMinutes: dur,
                         avgSpeedKmh: avgSpeed,
                         fuelCostInr: Number(jsonBody.fuelCostInr) || 200.0,
-                        routeType: jsonBody.routeType || "SCENIC",
+                        routeType: jsonBody.routeType || "FASTEST",
                         bikeModel: jsonBody.bikeModel || "Custom Motorcycle"
                     };
 
@@ -423,71 +356,7 @@ const server = http.createServer((req, res) => {
                 }
             }
 
-            // 9. Photos: Get & Upload
-            if (pathname === '/motonav_api/api/photos/index.php' && req.method === 'GET') {
-                const rows = await queryDb(
-                    `SELECT p.id, p.image_url as imageUri, p.caption, p.location_name as locationName,
-                            p.latitude, p.longitude, p.tags, p.timestamp_display as timestamp,
-                            COALESCE(u.name, 'Rider') as uploaderName
-                     FROM photo_posts p
-                     LEFT JOIN users u ON p.user_id = u.id
-                     ORDER BY p.created_at DESC`
-                );
-
-                const photos = rows.map(r => ({
-                    id: r.id,
-                    imageUri: r.image_url,
-                    caption: r.caption,
-                    locationName: r.locationName,
-                    latitude: Number(r.latitude),
-                    longitude: Number(r.longitude),
-                    tags: r.tags ? r.tags.split(',') : ["ride", "motonav"],
-                    timestamp: r.timestamp,
-                    isUploadedRemote: true,
-                    uploaderName: r.uploaderName
-                }));
-
-                return sendResponse(true, "Success", photos);
-            }
-
-            if (pathname === '/motonav_api/api/photos/upload.php' && req.method === 'POST') {
-                const photoId = "photo_" + Date.now();
-                const userId = jsonBody.userId || "user_1";
-                const tagsStr = Array.isArray(jsonBody.tags) ? jsonBody.tags.join(',') : (jsonBody.tags || "ride,motonav");
-
-                await queryDb(
-                    `INSERT INTO photo_posts (id, user_id, image_url, caption, location_name, latitude, longitude, tags, timestamp_display)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                    [
-                        photoId,
-                        userId,
-                        jsonBody.imageUri || "https://picsum.photos/id/1018/600/600",
-                        jsonBody.caption || "Riding through scenic routes!",
-                        jsonBody.locationName || "Scenic Viewpoint",
-                        Number(jsonBody.latitude) || 18.5204,
-                        Number(jsonBody.longitude) || 73.8567,
-                        tagsStr,
-                        "Just now"
-                    ]
-                );
-
-                const newPhoto = {
-                    id: photoId,
-                    imageUri: jsonBody.imageUri || "https://picsum.photos/id/1018/600/600",
-                    caption: jsonBody.caption || "Riding through scenic routes!",
-                    locationName: jsonBody.locationName || "Scenic Viewpoint",
-                    latitude: Number(jsonBody.latitude) || 18.5204,
-                    longitude: Number(jsonBody.longitude) || 73.8567,
-                    tags: Array.isArray(jsonBody.tags) ? jsonBody.tags : ["ride", "motonav"],
-                    timestamp: "Just now",
-                    isUploadedRemote: true,
-                    uploaderName: "Rider"
-                };
-
-                return sendResponse(true, "Photo posted to MySQL database", newPhoto);
-            }
-
-            // 10. Fuel: Stations & Petrol Price
+            // 8. Fuel: Stations & Petrol Price
             if (pathname === '/motonav_api/api/fuel/stations.php' && req.method === 'GET') {
                 const prices = await queryDb(`SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1`);
                 const petrolPrice = prices.length > 0 ? Number(prices[0].price_per_litre) : 104.50;
@@ -511,7 +380,7 @@ const server = http.createServer((req, res) => {
                 return sendResponse(true, "Success", { petrolPrice, stations });
             }
 
-            // 11. Road Hazards: Get & Report
+            // 9. Road Hazards: Get & Report
             if (pathname === '/motonav_api/api/hazards/index.php') {
                 if (req.method === 'GET') {
                     const rows = await queryDb(`SELECT * FROM road_hazards ORDER BY created_at DESC`);
@@ -528,7 +397,7 @@ const server = http.createServer((req, res) => {
                 }
             }
 
-            // 12. Group Rides: Get & Create
+            // 10. Group Rides: Get & Create
             if (pathname === '/motonav_api/api/groups/index.php') {
                 if (req.method === 'GET') {
                     const rows = await queryDb(`SELECT * FROM group_rides ORDER BY created_at DESC`);
@@ -545,7 +414,7 @@ const server = http.createServer((req, res) => {
                 }
             }
 
-            // 13. Emergency Contacts: Get & Add
+            // 11. Emergency Contacts: Get & Add
             if (pathname === '/motonav_api/api/emergency/contacts.php') {
                 const userId = query.user_id || jsonBody.userId || "user_1";
                 if (req.method === 'GET') {
@@ -562,7 +431,7 @@ const server = http.createServer((req, res) => {
                 }
             }
 
-            // 14. Bike Maintenance: Get & Add
+            // 12. Bike Maintenance: Get & Add
             if (pathname === '/motonav_api/api/maintenance/index.php') {
                 const bikeId = query.bike_id || jsonBody.bikeId || "bike_1";
                 if (req.method === 'GET') {

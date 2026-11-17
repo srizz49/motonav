@@ -5,16 +5,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
 import com.example.motonav.di.AppModule
 import com.example.motonav.ui.screens.auth.LoginScreen
 import com.example.motonav.ui.screens.auth.SignUpScreen
 import com.example.motonav.ui.screens.bike.BikeGarageScreen
 import com.example.motonav.ui.screens.explore.ExploreScreen
-import com.example.motonav.ui.screens.explore.ScenicPlaceDetailsScreen
 import com.example.motonav.ui.screens.fuel.FuelCalculatorScreen
 import com.example.motonav.ui.screens.fuel.FuelCostResultsScreen
 import com.example.motonav.ui.screens.fuel.FuelStationsScreen
@@ -24,9 +21,6 @@ import com.example.motonav.ui.screens.navigation.ActiveNavigationScreen
 import com.example.motonav.ui.screens.navigation.NavigationDetailsScreen
 import com.example.motonav.ui.screens.onboarding.OnboardingScreen
 import com.example.motonav.ui.screens.permissions.PermissionsScreen
-import com.example.motonav.ui.screens.photos.AddPhotoScreen
-import com.example.motonav.ui.screens.photos.PhotoDetailsScreen
-import com.example.motonav.ui.screens.photos.PhotoMapScreen
 import com.example.motonav.ui.screens.profile.RiderProfileScreen
 import com.example.motonav.ui.screens.rides.MyRidesScreen
 import com.example.motonav.ui.screens.route.FastestRouteDetailsScreen
@@ -34,7 +28,6 @@ import com.example.motonav.ui.screens.route.LocationSelectionScreen
 import com.example.motonav.ui.screens.route.PreRideSummaryScreen
 import com.example.motonav.ui.screens.route.RouteComparisonScreen
 import com.example.motonav.ui.screens.route.RouteStopsScreen
-import com.example.motonav.ui.screens.route.ScenicRouteDetailsScreen
 import com.example.motonav.ui.screens.saved.SavedPlacesScreen
 import com.example.motonav.ui.screens.search.DestinationSearchScreen
 import com.example.motonav.ui.screens.settings.SettingsScreen
@@ -51,7 +44,6 @@ fun AppNavGraph(
     val routeViewModel = AppModule.provideRouteViewModel()
     val navigationViewModel = AppModule.provideNavigationViewModel()
     val fuelViewModel = AppModule.provideFuelViewModel()
-    val photoViewModel = AppModule.providePhotoViewModel()
     val exploreViewModel = AppModule.provideExploreViewModel()
     val ridesViewModel = AppModule.provideRidesViewModel()
     val profileViewModel = AppModule.provideProfileViewModel()
@@ -119,100 +111,67 @@ fun AppNavGraph(
                 RouteComparisonScreen(navController = navController, viewModel = routeViewModel)
             }
 
-            // 12. Scenic Route Details
-            composable(Screen.ScenicRouteDetails.route) {
-                ScenicRouteDetailsScreen(navController = navController, viewModel = routeViewModel)
-            }
-
-            // 13. Fastest Route Details
+            // 12. Fastest Route Details
             composable(Screen.FastestRouteDetails.route) {
                 FastestRouteDetailsScreen(navController = navController, viewModel = routeViewModel)
             }
 
-            // 14. Route Stops
+            // 13. Route Stops
             composable(Screen.RouteStops.route) {
                 RouteStopsScreen(navController = navController, viewModel = routeViewModel)
             }
 
-            // 15. Pre Ride Summary
+            // 14. Pre Ride Summary
             composable(Screen.PreRideSummary.route) {
                 PreRideSummaryScreen(navController = navController, viewModel = routeViewModel)
             }
 
-            // 16. Active Navigation
+            // 15. Active Navigation
             composable(Screen.ActiveNavigation.route) {
                 ActiveNavigationScreen(navController = navController, viewModel = navigationViewModel)
             }
 
-            // 17. Navigation Details
+            // 16. Navigation Details
             composable(Screen.NavigationDetails.route) {
                 NavigationDetailsScreen(navController = navController)
             }
 
-            // 18. Fuel Stations
+            // 17. Fuel Stations
             composable(Screen.FuelStations.route) {
                 FuelStationsScreen(navController = navController, viewModel = fuelViewModel)
             }
 
-            // 19. Fuel Calculator
+            // 18. Fuel Calculator
             composable(Screen.FuelCalculator.route) {
                 FuelCalculatorScreen(navController = navController, viewModel = fuelViewModel)
             }
 
-            // 20. Fuel Cost Results
+            // 19. Fuel Cost Results
             composable(Screen.FuelCostResults.route) {
                 FuelCostResultsScreen(navController = navController, viewModel = fuelViewModel)
             }
 
-            // 21. Bike Garage
+            // 20. Bike Garage
             composable(Screen.BikeGarage.route) {
                 BikeGarageScreen(navController = navController, viewModel = profileViewModel)
             }
 
-            // 22. Explore
+            // 21. Explore
             composable(Screen.Explore.route) {
                 ExploreScreen(navController = navController, viewModel = exploreViewModel)
             }
 
-            // 23. Photo Map
-            composable(Screen.PhotoMap.route) {
-                PhotoMapScreen(navController = navController, viewModel = photoViewModel)
-            }
-
-            // 24. Add Photo
-            composable(Screen.AddPhoto.route) {
-                AddPhotoScreen(navController = navController, viewModel = photoViewModel)
-            }
-
-            // 25. Photo Details
-            composable(
-                route = Screen.PhotoDetails.route,
-                arguments = listOf(navArgument("photoId") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val photoId = backStackEntry.arguments?.getString("photoId") ?: "photo_1"
-                PhotoDetailsScreen(navController = navController, viewModel = photoViewModel, photoId = photoId)
-            }
-
-            // 26. Scenic Place Details
-            composable(
-                route = Screen.ScenicPlaceDetails.route,
-                arguments = listOf(navArgument("placeId") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val placeId = backStackEntry.arguments?.getString("placeId") ?: "place_1"
-                ScenicPlaceDetailsScreen(navController = navController, viewModel = exploreViewModel, placeId = placeId)
-            }
-
-            // 27. Saved Places
+            // 22. Saved Places
             composable(Screen.SavedPlaces.route) {
                 SavedPlacesScreen(navController = navController, viewModel = exploreViewModel)
             }
 
-            // 28. My Rides
+            // 23. My Rides
             composable(Screen.MyRides.route) {
                 MyRidesScreen(navController = navController, viewModel = ridesViewModel)
             }
 
-            // 29. Rider Profile
+            // 24. Rider Profile
             composable(Screen.RiderProfile.route) {
                 RiderProfileScreen(
                     navController = navController,
@@ -221,7 +180,7 @@ fun AppNavGraph(
                 )
             }
 
-            // 30. Settings
+            // 25. Settings
             composable(Screen.Settings.route) {
                 SettingsScreen(navController = navController)
             }

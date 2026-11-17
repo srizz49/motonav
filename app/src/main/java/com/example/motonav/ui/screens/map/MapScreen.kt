@@ -24,17 +24,21 @@ import androidx.compose.material.icons.filled.CompassCalibration
 import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Terrain
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.ErrorRed
 import com.example.motonav.ui.theme.FastestBlue
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
@@ -60,6 +65,10 @@ import com.example.motonav.ui.theme.TextSecondary
 @Composable
 fun MapScreen(navController: NavController) {
     var selectedRouteType by remember { mutableStateOf("SCENIC") }
+    var showReportDialog by remember { mutableStateOf(false) }
+    var selectedHazardType by remember { mutableStateOf("Pothole") }
+    var hazardDescription by remember { mutableStateOf("") }
+    var reportedHazards by remember { mutableStateOf(listOf("Pothole 🕳️ at Km 34", "Construction 🚧 at Ghat Section")) }
 
     Box(
         modifier = Modifier
@@ -92,7 +101,7 @@ fun MapScreen(navController: NavController) {
                     letterSpacing = 2.sp
                 )
                 Text(
-                    text = "Route Lat/Lng Coordinates Active",
+                    text = "OpenStreetMap Active • Lat 18.52 / Long 73.85",
                     fontSize = 12.sp,
                     color = TextSecondary.copy(alpha = 0.7f)
                 )
@@ -115,7 +124,7 @@ fun MapScreen(navController: NavController) {
             // Fastest Route Line Indicator (━━━━━━ Fastest)
             Box(
                 modifier = Modifier
-                    .padding(top = 260.dp, start = 90.dp)
+                    .padding(top = 250.dp, start = 90.dp)
                     .background(FastestBlue.copy(alpha = if (selectedRouteType == "FASTEST") 1f else 0.5f), shape = RoundedCornerShape(8.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
                     .clickable { selectedRouteType = "FASTEST" }
@@ -123,10 +132,24 @@ fun MapScreen(navController: NavController) {
                 Text("━━━━━━ ⚡ Fastest Route Line", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
 
+            // Hazard Pins on Map
+            Box(
+                modifier = Modifier
+                    .padding(top = 290.dp, start = 60.dp)
+                    .background(ErrorRed, shape = RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("⚠️ Pothole Ahead", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                }
+            }
+
             // Scenic Route Line Indicator (━━━━━━ Scenic)
             Box(
                 modifier = Modifier
-                    .padding(top = 320.dp, start = 120.dp)
+                    .padding(top = 330.dp, start = 120.dp)
                     .background(ScenicGreen.copy(alpha = if (selectedRouteType == "SCENIC") 1f else 0.5f), shape = RoundedCornerShape(8.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
                     .clickable { selectedRouteType = "SCENIC" }
@@ -176,13 +199,24 @@ fun MapScreen(navController: NavController) {
             }
         }
 
-        // Map Control Buttons (Zoom / Recenter)
+        // Map Control Buttons & Report Hazard Button
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(ErrorRed, shape = CircleShape)
+                    .clip(CircleShape)
+                    .clickable { showReportDialog = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Warning, contentDescription = "Report Hazard", tint = TextPrimary, modifier = Modifier.size(24.dp))
+            }
+
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -307,6 +341,66 @@ fun MapScreen(navController: NavController) {
                     }
                 }
             }
+        }
+
+        // Report Road Hazard Dialog
+        if (showReportDialog) {
+            AlertDialog(
+                onDismissRequest = { showReportDialog = false },
+                title = { Text("Report Road Hazard ⚠️", color = TextPrimary, fontWeight = FontWeight.Bold) },
+                text = {
+                    Column {
+                        Text("Current GPS Lat: 18.5204 / Long: 73.8567", fontSize = 12.sp, color = TextSecondary)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("Select Hazard Type:", fontSize = 13.sp, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        val types = listOf("Pothole", "Accident", "Road Block", "Construction", "Dangerous Road")
+                        types.forEach { type ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selectedHazardType = type }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (selectedHazardType == type) "🔘 $type" else "⚪ $type",
+                                    color = if (selectedHazardType == type) MotoOrange else TextPrimary,
+                                    fontSize = 14.sp
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = hazardDescription,
+                            onValueChange = { hazardDescription = it },
+                            label = { Text("Optional Notes for Riders", color = TextSecondary) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary)
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            reportedHazards = reportedHazards + "$selectedHazardType ⚠️: ${hazardDescription.ifBlank { "Reported" }}"
+                            showReportDialog = false
+                            hazardDescription = ""
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = ErrorRed)
+                    ) {
+                        Text("Submit Hazard Report", color = TextPrimary, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showReportDialog = false }) {
+                        Text("Cancel", color = TextSecondary)
+                    }
+                },
+                containerColor = MotoCardBackground
+            )
         }
     }
 }

@@ -159,7 +159,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Recommended Scenic Route Card
+        // Recommended Ride Card
         state.recommendedRoute?.let { route ->
             Text(text = "Recommended Ride", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
             Spacer(modifier = Modifier.height(12.dp))
@@ -167,7 +167,7 @@ fun HomeScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { navController.navigate(Screen.ScenicRouteDetails.route) },
+                    .clickable { navController.navigate(Screen.RouteComparison.route) },
                 colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
                 shape = RoundedCornerShape(18.dp)
             ) {
@@ -182,7 +182,7 @@ fun HomeScreen(
                                 .background(ScenicGreen.copy(alpha = 0.2f), shape = RoundedCornerShape(8.dp))
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text(text = "SCENIC TWISTIES", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ScenicGreen)
+                            Text(text = "FEATURED ROUTE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ScenicGreen)
                         }
                         Text(text = "${route.distanceKm} km • ${route.durationMinutes} mins", fontSize = 13.sp, color = TextSecondary)
                     }
@@ -199,7 +199,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Twisty Rating: ${route.twistyScore}/10 🏍️",
+                            text = "Road Rating: ${route.twistyScore}/10 🏍️",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MotoOrange
@@ -223,8 +223,8 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Nearby Scenic Spots Row
-        Text(text = "Nearby Scenic Places", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+        // Nearby Places Row
+        Text(text = "Popular Places", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
         Spacer(modifier = Modifier.height(12.dp))
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -232,7 +232,7 @@ fun HomeScreen(
                 Card(
                     modifier = Modifier
                         .width(220.dp)
-                        .clickable { navController.navigate(Screen.ScenicPlaceDetails.createRoute(place.id)) },
+                        .clickable { navController.navigate(Screen.RouteComparison.route) },
                     colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
                     shape = RoundedCornerShape(16.dp)
                 ) {

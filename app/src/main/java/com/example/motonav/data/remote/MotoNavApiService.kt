@@ -1,19 +1,13 @@
 package com.example.motonav.data.remote
 
 import com.example.motonav.data.model.Bike
-import com.example.motonav.data.model.PhotoPost
 import com.example.motonav.data.model.RideHistory
-import com.example.motonav.data.model.ScenicPlace
 import com.example.motonav.data.model.User
-import okhttp3.MultipartBody
-import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
-import retrofit2.http.Multipart
 import retrofit2.http.POST
-import retrofit2.http.Part
 import retrofit2.http.Query
 
 interface MotoNavApiService {
@@ -51,16 +45,6 @@ interface MotoNavApiService {
         @Query("id") bikeId: String
     ): Response<ApiResponse<Unit>>
 
-    @GET("api/places/index.php")
-    suspend fun getScenicPlaces(
-        @Query("user_id") userId: String,
-        @Query("category") category: String = "All",
-        @Query("q") query: String = ""
-    ): Response<ApiResponse<List<ScenicPlace>>>
-
-    @POST("api/places/toggle_save.php")
-    suspend fun toggleSavePlace(@Body body: Map<String, String>): Response<ApiResponse<ToggleSaveResponse>>
-
     @GET("api/routes/index.php")
     suspend fun getRoutes(): Response<ApiResponse<RouteResponse>>
 
@@ -72,21 +56,6 @@ interface MotoNavApiService {
         @Query("user_id") userId: String,
         @Body ride: Map<String, @JvmSuppressWildcards Any>
     ): Response<ApiResponse<RideHistory>>
-
-    @GET("api/photos/index.php")
-    suspend fun getPhotos(): Response<ApiResponse<List<PhotoPost>>>
-
-    @Multipart
-    @POST("api/photos/upload.php")
-    suspend fun uploadPhoto(
-        @Part("user_id") userId: RequestBody,
-        @Part("caption") caption: RequestBody,
-        @Part("locationName") locationName: RequestBody,
-        @Part("latitude") latitude: RequestBody,
-        @Part("longitude") longitude: RequestBody,
-        @Part("tags") tags: RequestBody,
-        @Part image: MultipartBody.Part
-    ): Response<ApiResponse<PhotoPost>>
 
     @GET("api/fuel/stations.php")
     suspend fun getFuelData(): Response<ApiResponse<FuelResponse>>

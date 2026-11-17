@@ -15,12 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CompassCalibration
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.TurnRight
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
@@ -32,11 +30,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,13 +57,18 @@ fun ActiveNavigationScreen(
     viewModel: NavigationViewModel
 ) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        viewModel.startRealGpsTracking(context)
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MotoDarkBackground)
     ) {
-        // Simulated GPS Nav Map Canvas
+        // Real GPS Navigation Map Canvas
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -75,11 +80,15 @@ fun ActiveNavigationScreen(
                     imageVector = Icons.Default.CompassCalibration,
                     contentDescription = null,
                     tint = MotoOrange.copy(alpha = 0.4f),
-                    modifier = Modifier.size(160.dp)
+                    modifier = Modifier.size(140.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Live Navigation In Progress...", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                Text("Tracking motorcycle GPS heading: 240° SW", fontSize = 12.sp, color = TextSecondary)
+                Text("REAL GPS LIVE NAVIGATION", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(
+                    text = "GPS Lat: ${String.format("%.4f", state.currentLatitude)} / Long: ${String.format("%.4f", state.currentLongitude)}",
+                    fontSize = 12.sp,
+                    color = MotoOrange
+                )
             }
         }
 
@@ -114,7 +123,7 @@ fun ActiveNavigationScreen(
             }
         }
 
-        // Side Control Buttons (Mute audio, Recenter map, Steps list)
+        // Side Control Buttons
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)

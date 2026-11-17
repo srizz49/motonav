@@ -85,7 +85,7 @@ fun SavedPlacesScreen(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text("No Saved Places Yet", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Bookmark scenic viewpoints in Explore to access them here.", fontSize = 13.sp, color = TextSecondary)
+                Text("Bookmark viewpoints in Explore to access them here.", fontSize = 13.sp, color = TextSecondary)
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -93,7 +93,7 @@ fun SavedPlacesScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { navController.navigate(Screen.ScenicPlaceDetails.createRoute(place.id)) },
+                            .clickable { navController.navigate(Screen.RouteComparison.route) },
                         colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
                         shape = RoundedCornerShape(16.dp)
                     ) {
