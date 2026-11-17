@@ -1,5 +1,6 @@
 package com.example.motonav.ui.screens.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,13 +20,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.AltRoute
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TwoWheeler
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -43,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.BorderColor
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
 import com.example.motonav.ui.theme.MotoOrange
@@ -114,11 +120,63 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     disabledContainerColor = MotoCardBackground,
-                    disabledBorderColor = MotoCardBackground,
+                    disabledBorderColor = BorderColor,
                     disabledTextColor = TextPrimary
                 ),
                 shape = RoundedCornerShape(14.dp)
             )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Weather Card
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { navController.navigate(Screen.Weather.route) },
+            colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+            border = BorderStroke(1.dp, BorderColor),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = "Rider Weather • Current Location", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary)
+                    }
+
+                    Text(text = "10-Day Forecast ➔", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MotoOrange)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(text = "28°C", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        Text(text = "Clear Sky ☀️", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MotoOrange)
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.WaterDrop, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(18.dp))
+                            Text(text = "Rain: 15%", fontSize = 11.sp, color = TextSecondary)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.Air, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(18.dp))
+                            Text(text = "Wind: 14 km/h", fontSize = 11.sp, color = TextSecondary)
+                        }
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -139,9 +197,9 @@ fun HomeScreen(
             )
             QuickActionItem(
                 modifier = Modifier.weight(1f),
-                title = "Route Plan",
-                icon = Icons.Default.AltRoute,
-                onClick = { navController.navigate(Screen.RouteComparison.route) }
+                title = "Weather",
+                icon = Icons.Default.Cloud,
+                onClick = { navController.navigate(Screen.Weather.route) }
             )
             QuickActionItem(
                 modifier = Modifier.weight(1f),
@@ -169,6 +227,7 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .clickable { navController.navigate(Screen.RouteComparison.route) },
                 colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+                border = BorderStroke(1.dp, BorderColor),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -223,7 +282,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Nearby Places Row
+        // Popular Places Row
         Text(text = "Popular Places", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -234,6 +293,7 @@ fun HomeScreen(
                         .width(220.dp)
                         .clickable { navController.navigate(Screen.RouteComparison.route) },
                     colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+                    border = BorderStroke(1.dp, BorderColor),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -264,6 +324,7 @@ private fun QuickActionItem(
     Card(
         modifier = modifier.clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+        border = BorderStroke(1.dp, BorderColor),
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(

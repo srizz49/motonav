@@ -31,6 +31,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.BorderColor
 import com.example.motonav.ui.theme.ErrorRed
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
@@ -106,7 +108,7 @@ fun LoginScreen(
                 focusedContainerColor = MotoCardBackground,
                 unfocusedContainerColor = MotoCardBackground,
                 focusedBorderColor = MotoOrange,
-                unfocusedBorderColor = MotoCardBackground,
+                unfocusedBorderColor = BorderColor,
                 focusedTextColor = TextPrimary,
                 unfocusedTextColor = TextPrimary
             ),
@@ -136,7 +138,7 @@ fun LoginScreen(
                 focusedContainerColor = MotoCardBackground,
                 unfocusedContainerColor = MotoCardBackground,
                 focusedBorderColor = MotoOrange,
-                unfocusedBorderColor = MotoCardBackground,
+                unfocusedBorderColor = BorderColor,
                 focusedTextColor = TextPrimary,
                 unfocusedTextColor = TextPrimary
             ),
@@ -155,9 +157,9 @@ fun LoginScreen(
             enabled = !state.isLoading
         ) {
             if (state.isLoading) {
-                CircularProgressIndicator(color = TextPrimary)
+                CircularProgressIndicator(color = Color.White)
             } else {
-                Text("Log In", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text("Log In", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
 
@@ -167,7 +169,7 @@ fun LoginScreen(
             onClick = { navController.navigate(Screen.SignUp.route) },
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text("Don't have an account? Sign Up", color = TextSecondary, fontSize = 14.sp)
+            Text("Don't have an account? Sign Up", color = MotoOrange, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

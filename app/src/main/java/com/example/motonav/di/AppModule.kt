@@ -8,6 +8,7 @@ import com.example.motonav.data.repository.FuelRepository
 import com.example.motonav.data.repository.ProfileRepository
 import com.example.motonav.data.repository.RidesRepository
 import com.example.motonav.data.repository.RouteRepository
+import com.example.motonav.data.repository.WeatherRepository
 import com.example.motonav.viewmodel.AuthViewModel
 import com.example.motonav.viewmodel.ExploreViewModel
 import com.example.motonav.viewmodel.FuelViewModel
@@ -16,6 +17,7 @@ import com.example.motonav.viewmodel.NavigationViewModel
 import com.example.motonav.viewmodel.ProfileViewModel
 import com.example.motonav.viewmodel.RidesViewModel
 import com.example.motonav.viewmodel.RouteViewModel
+import com.example.motonav.viewmodel.WeatherViewModel
 
 object AppModule {
 
@@ -37,6 +39,7 @@ object AppModule {
     val exploreRepository by lazy { ExploreRepository(getDataStoreManager()) }
     val ridesRepository by lazy { RidesRepository(getDataStoreManager()) }
     val profileRepository by lazy { ProfileRepository(getDataStoreManager()) }
+    val weatherRepository by lazy { WeatherRepository() }
 
     fun provideAuthViewModel(): AuthViewModel = AuthViewModel(authRepository)
     fun provideHomeViewModel(): HomeViewModel = HomeViewModel(routeRepository, exploreRepository)
@@ -46,4 +49,5 @@ object AppModule {
     fun provideExploreViewModel(): ExploreViewModel = ExploreViewModel(exploreRepository)
     fun provideRidesViewModel(): RidesViewModel = RidesViewModel(ridesRepository)
     fun provideProfileViewModel(): ProfileViewModel = ProfileViewModel(profileRepository)
+    fun provideWeatherViewModel(): WeatherViewModel = WeatherViewModel(weatherRepository)
 }

@@ -34,11 +34,12 @@ sealed class Screen(val route: String, val title: String = "", val icon: ImageVe
     object ActiveNavigation : Screen("active_navigation")
     object NavigationDetails : Screen("navigation_details")
 
-    // Fuel & Bike
+    // Fuel, Bike & Weather
     object FuelStations : Screen("fuel_stations")
     object FuelCalculator : Screen("fuel_calculator")
     object FuelCostResults : Screen("fuel_cost_results")
     object BikeGarage : Screen("bike_garage")
+    object Weather : Screen("weather")
 
     object SavedPlaces : Screen("saved_places")
     object Settings : Screen("settings")

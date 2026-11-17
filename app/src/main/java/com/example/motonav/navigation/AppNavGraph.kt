@@ -32,6 +32,7 @@ import com.example.motonav.ui.screens.saved.SavedPlacesScreen
 import com.example.motonav.ui.screens.search.DestinationSearchScreen
 import com.example.motonav.ui.screens.settings.SettingsScreen
 import com.example.motonav.ui.screens.splash.SplashScreen
+import com.example.motonav.ui.screens.weather.WeatherScreen
 import com.example.motonav.ui.screens.welcome.WelcomeScreen
 
 @Composable
@@ -47,6 +48,7 @@ fun AppNavGraph(
     val exploreViewModel = AppModule.provideExploreViewModel()
     val ridesViewModel = AppModule.provideRidesViewModel()
     val profileViewModel = AppModule.provideProfileViewModel()
+    val weatherViewModel = AppModule.provideWeatherViewModel()
 
     Scaffold(
         bottomBar = { BottomNavigationBar(navController = navController) }
@@ -180,7 +182,12 @@ fun AppNavGraph(
                 )
             }
 
-            // 25. Settings
+            // 25. Weather (10-Day Forecast)
+            composable(Screen.Weather.route) {
+                WeatherScreen(navController = navController, viewModel = weatherViewModel)
+            }
+
+            // 26. Settings
             composable(Screen.Settings.route) {
                 SettingsScreen(navController = navController)
             }
