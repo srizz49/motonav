@@ -17,17 +17,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
-import androidx.compose.material.icons.filled.AltRoute
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CompassCalibration
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.filled.WaterDrop
@@ -42,6 +44,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,6 +55,7 @@ import com.example.motonav.ui.theme.BorderColor
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.MotoSurfaceVariant
 import com.example.motonav.ui.theme.ScenicGreen
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
@@ -71,31 +75,32 @@ fun HomeScreen(
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        // Header
+        // App Top Header Bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
+                .padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
                 Text(
-                    text = "Welcome Rider 🏍️",
-                    fontSize = 24.sp,
+                    text = "MOTO NAV DASHBOARD",
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = TextPrimary,
+                    letterSpacing = 1.sp
                 )
                 Text(
-                    text = state.startLocation,
-                    fontSize = 13.sp,
+                    text = "Rider Profile • ${state.startLocation}",
+                    fontSize = 12.sp,
                     color = TextSecondary
                 )
             }
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(MotoCardBackground, shape = RoundedCornerShape(12.dp))
+                    .background(MotoSurfaceVariant, shape = RoundedCornerShape(12.dp))
                     .clickable { navController.navigate(Screen.RiderProfile.route) },
                 contentAlignment = Alignment.Center
             ) {
@@ -103,7 +108,67 @@ fun HomeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Digital Instrument Cluster Header Panel
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+            border = BorderStroke(1.5.dp, BorderColor),
+            shape = RoundedCornerShape(22.dp)
+        ) {
+            Column(modifier = Modifier.padding(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .background(MotoOrange.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(text = "ROYAL ENFIELD HIMALAYAN 450", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MotoOrange)
+                    }
+                    Text(text = "38.5 km/L • 15L Tank", fontSize = 11.sp, color = TextSecondary)
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Digital Speedometer Gauge
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = "0",
+                            fontSize = 52.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Column(modifier = Modifier.padding(bottom = 10.dp)) {
+                            Text(text = "KM/H", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MotoOrange)
+                            Text(text = "SPEED", fontSize = 10.sp, color = TextSecondary)
+                        }
+                    }
+
+                    // Trip Odometer Meter
+                    Column(horizontalAlignment = Alignment.End) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Speed, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(text = "1,248 km", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        }
+                        Text(text = "TOTAL ODOMETER", fontSize = 10.sp, color = TextSecondary)
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
 
         // Destination Search Bar
         Box(
@@ -129,7 +194,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Weather Card
+        // Weather Dashboard Gauge Card
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -147,7 +212,7 @@ fun HomeScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.LocationOn, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "Rider Weather • Current Location", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary)
+                        Text(text = "Rider Weather Gauge", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary)
                     }
 
                     Text(text = "10-Day Forecast ➔", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MotoOrange)
@@ -179,10 +244,10 @@ fun HomeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(22.dp))
 
-        // Quick Actions Grid
-        Text(text = "Quick Actions", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+        // Quick Action Dashboard Tiles
+        Text(text = "Feature Control Panel", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
         Spacer(modifier = Modifier.height(12.dp))
 
         Row(
@@ -219,7 +284,7 @@ fun HomeScreen(
 
         // Recommended Ride Card
         state.recommendedRoute?.let { route ->
-            Text(text = "Recommended Ride", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text(text = "Featured Route Navigation", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
             Spacer(modifier = Modifier.height(12.dp))
 
             Card(
@@ -270,42 +335,10 @@ fun HomeScreen(
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Navigation, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Navigation, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(text = "Start Ride", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                Text(text = "Start Ride", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                             }
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Popular Places Row
-        Text(text = "Popular Places", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-        Spacer(modifier = Modifier.height(12.dp))
-
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(state.nearbyPlaces) { place ->
-                Card(
-                    modifier = Modifier
-                        .width(220.dp)
-                        .clickable { navController.navigate(Screen.RouteComparison.route) },
-                    colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
-                    border = BorderStroke(1.dp, BorderColor),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(text = place.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                        Text(text = place.category, fontSize = 12.sp, color = MotoOrange)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = "${place.rating} (${place.reviewCount})", fontSize = 12.sp, color = TextSecondary)
-                            Spacer(modifier = Modifier.weight(1f))
-                            Text(text = "${place.distanceKm} km", fontSize = 12.sp, color = TextSecondary)
                         }
                     }
                 }

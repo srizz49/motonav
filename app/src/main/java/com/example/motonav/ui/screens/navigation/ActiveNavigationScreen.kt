@@ -1,5 +1,6 @@
 package com.example.motonav.ui.screens.navigation
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,12 +37,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.BorderColor
 import com.example.motonav.ui.theme.ErrorRed
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
@@ -99,6 +102,7 @@ fun ActiveNavigationScreen(
                 .padding(16.dp)
                 .align(Alignment.TopCenter),
             colors = CardDefaults.cardColors(containerColor = MotoCardBackground.copy(alpha = 0.95f)),
+            border = BorderStroke(1.5.dp, BorderColor),
             shape = RoundedCornerShape(20.dp)
         ) {
             Row(
@@ -111,7 +115,7 @@ fun ActiveNavigationScreen(
                         .background(MotoOrange, shape = RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.TurnRight, contentDescription = "Turn Right", tint = TextPrimary, modifier = Modifier.size(36.dp))
+                    Icon(Icons.Default.TurnRight, contentDescription = "Turn Right", tint = Color.White, modifier = Modifier.size(36.dp))
                 }
 
                 Spacer(modifier = Modifier.width(16.dp))
@@ -166,32 +170,33 @@ fun ActiveNavigationScreen(
                 contentAlignment = Alignment.Center
             ) {
                 IconButton(onClick = {}) {
-                    Icon(Icons.Default.MyLocation, contentDescription = "Recenter", tint = TextPrimary)
+                    Icon(Icons.Default.MyLocation, contentDescription = "Recenter", tint = Color.White)
                 }
             }
         }
 
-        // Speedometer Widget Floating Card
+        // Speedometer Widget Floating Panel
         Box(
             modifier = Modifier
                 .padding(start = 16.dp, bottom = 110.dp)
                 .align(Alignment.BottomStart)
-                .background(MotoCardBackground.copy(alpha = 0.95f), shape = RoundedCornerShape(16.dp))
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .background(MotoCardBackground.copy(alpha = 0.95f), shape = RoundedCornerShape(18.dp))
+                .padding(horizontal = 18.dp, vertical = 12.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = "${state.currentSpeedKmh}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(text = "${state.currentSpeedKmh}", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Text(text = "KM/H", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MotoOrange)
             }
         }
 
-        // Bottom Navigation Bar with ETA & End Ride Button
+        // Bottom Navigation Panel with ETA & End Ride Button
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
                 .align(Alignment.BottomCenter),
             colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+            border = BorderStroke(1.dp, BorderColor),
             shape = RoundedCornerShape(20.dp)
         ) {
             Row(
@@ -214,9 +219,9 @@ fun ActiveNavigationScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = ErrorRed),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = "End Ride", tint = TextPrimary)
+                    Icon(Icons.Default.Close, contentDescription = "End Ride", tint = Color.White)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "End Ride", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text(text = "End Ride", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }
