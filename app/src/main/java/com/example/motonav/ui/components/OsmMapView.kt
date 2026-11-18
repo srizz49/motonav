@@ -1,26 +1,30 @@
 package com.example.motonav.ui.components
 
+import android.graphics.Color
 import android.graphics.Paint
 import android.preference.PreferenceManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import com.example.motonav.BuildConfig
 import com.example.motonav.data.model.NavigationCoordinate
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
 /**
- * Real OpenStreetMap tile view shared by the map and active-navigation screens.
- * Route coordinates and GPS positions are supplied by NavigationViewModel.
+ * Real Stadia Maps (Alidade Smooth) raster tile renderer configured for Moto Nav.
+ * Appends STADIA_MAPS_API_KEY from BuildConfig to every tile request.
  */
 @Composable
 fun OsmMapView(
@@ -33,6 +37,26 @@ fun OsmMapView(
 ) {
     var mapView by remember { mutableStateOf<MapView?>(null) }
 
+    val stadiaApiKey = BuildConfig.STADIA_MAPS_API_KEY
+    val stadiaTileSource = remember {
+        object : XYTileSource(
+            "StadiaAlidadeSmooth",
+            2,
+            20,
+            256,
+            ".png",
+            arrayOf("https://tiles.stadiamaps.com/tiles/alidade_smooth/"),
+            "© Stadia Maps © OpenMapTiles © OpenStreetMap contributors"
+        ) {
+            override fun getTileURLString(pMapTileIndex: Long): String {
+                val z = MapTileIndex.getZoom(pMapTileIndex)
+                val x = MapTileIndex.getX(pMapTileIndex)
+                val y = MapTileIndex.getY(pMapTileIndex)
+                return "https://tiles.stadiamaps.com/tiles/alidade_smooth/$z/$x/$y.png?api_key=$stadiaApiKey"
+            }
+        }
+    }
+
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -40,29 +64,34 @@ fun OsmMapView(
                 context.applicationContext,
                 PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
             )
-            // The public OSM tile service requires an identifiable application User-Agent.
             Configuration.getInstance().userAgentValue = "MotoNav-Android/1.0"
 
             MapView(context).apply {
-                setTileSource(TileSourceFactory.MAPNIK)
+                setTileSource(stadiaTileSource)
                 setMultiTouchControls(true)
                 setBuiltInZoomControls(false)
                 isTilesScaledToDpi = true
-                controller.setZoom(5.5)
-                // This is only a neutral India overview, not a fabricated user location.
-                controller.setCenter(GeoPoint(20.5937, 78.9629))
+                controller.setZoom(13.0)
+                controller.setCenter(GeoPoint(18.5204, 73.8567)) // Western Ghats / Pune Region
+
+                // Add Stadia Maps & OpenStreetMap Copyright Overlay
+                val copyrightOverlay = CopyrightOverlay(context).apply {
+                    setTextSize(10)
+                }
+                overlays.add(copyrightOverlay)
+
                 mapView = this
                 onMapReady(this)
             }
         },
         update = { map ->
-            // Remove only this component's route/marker overlays, leaving the base map intact.
+            // Remove only route and marker overlays, leaving base Stadia tiles and copyright intact.
             map.overlays.removeAll { it is Polyline || it is Marker }
 
             if (routePoints.size >= 2) {
                 val routeLine = Polyline(map).apply {
                     setPoints(routePoints.map { GeoPoint(it.latitude, it.longitude) })
-                    outlinePaint.color = android.graphics.Color.rgb(108, 60, 235)
+                    outlinePaint.color = Color.rgb(108, 60, 235)
                     outlinePaint.strokeWidth = 12f
                     outlinePaint.strokeCap = Paint.Cap.ROUND
                     outlinePaint.strokeJoin = Paint.Join.ROUND
