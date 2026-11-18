@@ -1,5 +1,10 @@
 package com.example.motonav.data.model
 
+data class NavigationCoordinate(
+    val latitude: Double,
+    val longitude: Double
+)
+
 data class OsmSearchLocation(
     val place_id: Long,
     val display_name: String,
