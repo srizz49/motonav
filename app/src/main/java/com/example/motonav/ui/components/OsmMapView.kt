@@ -13,16 +13,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.motonav.data.model.NavigationCoordinate
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
 /**
- * Official OpenStreetMap Standard Tile Renderer for Moto Nav.
- * Uses TileSourceFactory.MAPNIK for real street tiles with zero API keys required.
+ * Real Esri World Street Map Raster Tile Renderer for Moto Nav.
+ * Displays streets, highways, street labels, buildings, and rivers with zero 403 blocks.
  */
 @Composable
 fun OsmMapView(
@@ -35,6 +36,25 @@ fun OsmMapView(
 ) {
     var mapView by remember { mutableStateOf<MapView?>(null) }
 
+    val esriStreetTileSource = remember {
+        object : XYTileSource(
+            "EsriWorldStreetMap",
+            1,
+            19,
+            256,
+            ".png",
+            arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/"),
+            "© Esri © OpenStreetMap contributors"
+        ) {
+            override fun getTileURLString(pMapTileIndex: Long): String {
+                val z = MapTileIndex.getZoom(pMapTileIndex)
+                val x = MapTileIndex.getX(pMapTileIndex)
+                val y = MapTileIndex.getY(pMapTileIndex)
+                return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$z/$y/$x"
+            }
+        }
+    }
+
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -45,7 +65,7 @@ fun OsmMapView(
             Configuration.getInstance().userAgentValue = "MotoNav-AndroidApp/1.0"
 
             MapView(context).apply {
-                setTileSource(TileSourceFactory.MAPNIK)
+                setTileSource(esriStreetTileSource)
                 setMultiTouchControls(true)
                 setBuiltInZoomControls(false)
                 isTilesScaledToDpi = true

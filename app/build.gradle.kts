@@ -10,6 +10,7 @@ val localPropertiesFile = rootProject.file("local.properties")
 if (localPropertiesFile.exists()) {
     localProperties.load(localPropertiesFile.inputStream())
 }
+val locationIqApiKey = localProperties.getProperty("LOCATIONIQ_API_KEY") ?: "pk.e42d76f09e86c0e8a7efbc7102e3b4a2"
 val stadiaApiKey = localProperties.getProperty("STADIA_MAPS_API_KEY") ?: "c3fa93b2-6017-47b2-bd77-1d6e5a409f58"
 
 android {
@@ -24,6 +25,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "LOCATIONIQ_API_KEY", "\"$locationIqApiKey\"")
         buildConfigField("String", "STADIA_MAPS_API_KEY", "\"$stadiaApiKey\"")
     }
 

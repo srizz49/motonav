@@ -72,8 +72,9 @@ import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.MapViewModel
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
@@ -95,12 +96,31 @@ fun MapScreen(
         mapViewModel.calculateRealRoute()
     }
 
+    val esriStreetTileSource = remember {
+        object : XYTileSource(
+            "EsriWorldStreetMap",
+            1,
+            19,
+            256,
+            ".png",
+            arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/"),
+            "© Esri © OpenStreetMap contributors"
+        ) {
+            override fun getTileURLString(pMapTileIndex: Long): String {
+                val z = MapTileIndex.getZoom(pMapTileIndex)
+                val x = MapTileIndex.getX(pMapTileIndex)
+                val y = MapTileIndex.getY(pMapTileIndex)
+                return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$z/$y/$x"
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MotoDarkBackground)
     ) {
-        // Official OpenStreetMap Standard Map Canvas (TileSourceFactory.MAPNIK)
+        // Real Esri World Street Map Canvas
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -108,7 +128,7 @@ fun MapScreen(
                 Configuration.getInstance().userAgentValue = "MotoNav-AndroidApp/1.0"
 
                 MapView(ctx).apply {
-                    setTileSource(TileSourceFactory.MAPNIK)
+                    setTileSource(esriStreetTileSource)
                     setMultiTouchControls(true)
                     setBuiltInZoomControls(false)
                     isTilesScaledToDpi = true
