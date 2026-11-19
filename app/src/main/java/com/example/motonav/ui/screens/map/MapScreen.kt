@@ -15,14 +15,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CompassCalibration
+import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
@@ -41,6 +44,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,36 +59,70 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.motonav.BuildConfig
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.BorderColor
 import com.example.motonav.ui.theme.ErrorRed
-import com.example.motonav.ui.theme.FastestBlue
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.ScenicGreen
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
+import com.example.motonav.viewmodel.MapViewModel
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.CopyrightOverlay
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
 
 @Composable
-fun MapScreen(navController: NavController) {
+fun MapScreen(
+    navController: NavController,
+    mapViewModel: MapViewModel = viewModel()
+) {
     val context = LocalContext.current
-    var selectedRouteType by remember { mutableStateOf("FASTEST") }
+    val state by mapViewModel.uiState.collectAsState()
     var showReportDialog by remember { mutableStateOf(false) }
     var selectedHazardType by remember { mutableStateOf("Pothole") }
     var hazardDescription by remember { mutableStateOf("") }
-    var reportedHazards by remember { mutableStateOf(listOf("Pothole 🕳️ at Km 34")) }
+
+    LaunchedEffect(Unit) {
+        mapViewModel.initLocation(context)
+        mapViewModel.calculateRealRoute()
+    }
+
+    val stadiaApiKey = BuildConfig.STADIA_MAPS_API_KEY
+    val stadiaTileSource = remember {
+        object : XYTileSource(
+            "StadiaAlidadeSmooth",
+            2,
+            20,
+            256,
+            ".png",
+            arrayOf("https://tiles.stadiamaps.com/tiles/alidade_smooth/"),
+            "© Stadia Maps © OpenMapTiles © OpenStreetMap contributors"
+        ) {
+            override fun getTileURLString(pMapTileIndex: Long): String {
+                val z = MapTileIndex.getZoom(pMapTileIndex)
+                val x = MapTileIndex.getX(pMapTileIndex)
+                val y = MapTileIndex.getY(pMapTileIndex)
+                return "https://tiles.stadiamaps.com/tiles/alidade_smooth/$z/$x/$y.png?api_key=$stadiaApiKey"
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MotoDarkBackground)
     ) {
-        // Real OpenStreetMap Canvas Layer
+        // Real Map Canvas
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -91,34 +130,103 @@ fun MapScreen(navController: NavController) {
                 Configuration.getInstance().userAgentValue = "MotoNav-AndroidApp/1.0"
 
                 MapView(ctx).apply {
-                    setTileSource(TileSourceFactory.MAPNIK)
+                    setTileSource(stadiaTileSource)
                     setMultiTouchControls(true)
+                    setBuiltInZoomControls(false)
+                    isTilesScaledToDpi = true
                     controller.setZoom(13.0)
-                    controller.setCenter(GeoPoint(18.5204, 73.8567)) // Pune / Western Ghats
+                    controller.setCenter(GeoPoint(state.currentPosition.latitude, state.currentPosition.longitude))
+                    overlays.add(CopyrightOverlay(ctx))
                 }
+            },
+            update = { map ->
+                map.overlays.removeAll { it is Polyline || it is Marker }
+
+                // Draw OSRM Polyline Route
+                if (state.routePolyline.size >= 2) {
+                    val line = Polyline(map).apply {
+                        setPoints(state.routePolyline.map { GeoPoint(it.latitude, it.longitude) })
+                        outlinePaint.color = android.graphics.Color.rgb(108, 60, 235)
+                        outlinePaint.strokeWidth = 12f
+                    }
+                    map.overlays.add(line)
+                }
+
+                // Add Current Location Marker
+                map.overlays.add(Marker(map).apply {
+                    position = GeoPoint(state.currentPosition.latitude, state.currentPosition.longitude)
+                    title = "Current Location (GPS)"
+                })
+
+                // Add Destination Marker
+                state.destinationPosition?.let { dest ->
+                    map.overlays.add(Marker(map).apply {
+                        position = GeoPoint(dest.latitude, dest.longitude)
+                        title = state.destinationName
+                    })
+                }
+
+                // Add Hazard & Point Markers
+                state.markers.forEach { m ->
+                    map.overlays.add(Marker(map).apply {
+                        position = GeoPoint(m.latitude, m.longitude)
+                        title = m.title
+                        snippet = m.snippet
+                    })
+                }
+
+                map.invalidate()
             }
         )
 
-        // Top Floating Search Bar (🔍 Search destination)
-        Card(
+        // Top Floating Search Bar (Nominatim Real Search)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
                 .align(Alignment.TopCenter)
-                .clickable { navController.navigate(Screen.DestinationSearch.route) },
-            colors = CardDefaults.cardColors(containerColor = MotoCardBackground.copy(alpha = 0.95f)),
-            border = BorderStroke(1.dp, BorderColor),
-            shape = RoundedCornerShape(18.dp)
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Search, contentDescription = "Search", tint = MotoOrange)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Search destination on OpenStreetMap...", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MotoCardBackground.copy(alpha = 0.95f)),
+                border = BorderStroke(1.dp, BorderColor),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    OutlinedTextField(
+                        value = state.searchQuery,
+                        onValueChange = { mapViewModel.onSearchQueryChanged(it) },
+                        placeholder = { Text("Search destination, city, landmark...", color = TextSecondary) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MotoOrange) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
+                        shape = RoundedCornerShape(12.dp)
+                    )
                 }
+            }
+
+            // Search Results Dropdown
+            if (state.searchResults.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(text = "From: Current Location (GPS)", color = TextSecondary, fontSize = 12.sp)
-                Text(text = "To: Yercaud Hill Station", color = MotoOrange, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+                    border = BorderStroke(1.dp, BorderColor),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    LazyColumn(modifier = Modifier.height(180.dp)) {
+                        items(state.searchResults) { item ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { mapViewModel.selectSearchResult(item) }
+                                    .padding(12.dp)
+                            ) {
+                                Text(text = item.display_name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -165,57 +273,109 @@ fun MapScreen(navController: NavController) {
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                IconButton(onClick = {}) { Icon(Icons.Default.MyLocation, contentDescription = "Recenter", tint = Color.White) }
+                IconButton(onClick = { mapViewModel.initLocation(context) }) { Icon(Icons.Default.MyLocation, contentDescription = "Recenter", tint = Color.White) }
             }
         }
 
-        // Bottom Cards Layer (⚡ FASTEST ROUTE & NAVIGATION)
+        // Bottom Route Selection Panel
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
                 .align(Alignment.BottomCenter)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // ⚡ FASTEST OSRM ROUTE CARD
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { selectedRouteType = "FASTEST" },
+                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
-                border = BorderStroke(1.dp, BorderColor),
-                shape = RoundedCornerShape(16.dp)
+                border = BorderStroke(1.5.dp, BorderColor),
+                shape = RoundedCornerShape(18.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .padding(14.dp)
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    // FASTEST ROUTE ROW
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { mapViewModel.selectRouteType("FASTEST") }
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Bolt, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = "⚡ FASTEST ROUTE (OSRM)", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Column {
+                                Text(text = "⚡ FASTEST", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                Text(text = "${state.fastestDistanceKm} km • ${state.fastestDurationMins} min", fontSize = 13.sp, color = TextSecondary)
+                            }
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "42 km • 58 mins", fontSize = 13.sp, color = TextSecondary)
-                        Text(text = "₹110 estimated fuel cost", fontSize = 12.sp, color = MotoOrange, fontWeight = FontWeight.SemiBold)
+                        if (state.selectedRouteType == "FASTEST") {
+                            Text(text = "SELECTED", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MotoOrange)
+                        }
                     }
 
-                    Button(
-                        onClick = {
-                            selectedRouteType = "FASTEST"
-                            navController.navigate(Screen.ActiveNavigation.route)
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
-                        shape = RoundedCornerShape(10.dp)
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // SCENIC ROUTE ROW
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { mapViewModel.selectRouteType("SCENIC") }
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Navigation, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Start", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Landscape, contentDescription = null, tint = ScenicGreen, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Column {
+                                Text(text = "🌄 SCENIC", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                Text(text = "${state.scenicDistanceKm} km • ${state.scenicDurationMins} min • Score: ${state.scenicScore}/100", fontSize = 13.sp, color = TextSecondary)
+                            }
+                        }
+                        if (state.selectedRouteType == "SCENIC") {
+                            Text(text = "SELECTED", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ScenicGreen)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // RECOMMENDED ROW
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MotoOrange.copy(alpha = 0.1f), shape = RoundedCornerShape(10.dp))
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = "🧠 RECOMMENDED: Scenic Route for Riding Enjoyment", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MotoOrange)
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // FUEL CALCULATOR SUMMARY ROW
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(text = "Fuel Req: ${state.fuelRequiredLitres} L (${state.bikeMileageKmpl.toInt()} km/L)", fontSize = 12.sp, color = TextSecondary)
+                        Text(text = "Est. Cost: ₹${state.fuelCostInr.toInt()}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MotoOrange)
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Button(
+                        onClick = { navController.navigate(Screen.ActiveNavigation.route) },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.Navigation, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Start Live Navigation", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }
@@ -228,7 +388,7 @@ fun MapScreen(navController: NavController) {
                 title = { Text("Report Road Hazard ⚠️", color = TextPrimary, fontWeight = FontWeight.Bold) },
                 text = {
                     Column {
-                        Text("Current GPS Lat: 18.5204 / Long: 73.8567", fontSize = 12.sp, color = TextSecondary)
+                        Text("Current GPS Lat: ${state.currentPosition.latitude} / Long: ${state.currentPosition.longitude}", fontSize = 12.sp, color = TextSecondary)
                         Spacer(modifier = Modifier.height(12.dp))
                         Text("Select Hazard Type:", fontSize = 13.sp, color = TextPrimary, fontWeight = FontWeight.SemiBold)
                         Spacer(modifier = Modifier.height(6.dp))
@@ -263,7 +423,6 @@ fun MapScreen(navController: NavController) {
                 confirmButton = {
                     Button(
                         onClick = {
-                            reportedHazards = reportedHazards + "$selectedHazardType ⚠️: ${hazardDescription.ifBlank { "Reported" }}"
                             showReportDialog = false
                             hazardDescription = ""
                         },
