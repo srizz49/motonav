@@ -72,9 +72,8 @@ import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.MapViewModel
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.XYTileSource
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
-import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
@@ -96,35 +95,12 @@ fun MapScreen(
         mapViewModel.calculateRealRoute()
     }
 
-    val cartoDbTileSource = remember {
-        object : XYTileSource(
-            "CartoDB_Voyager",
-            1,
-            20,
-            256,
-            ".png",
-            arrayOf(
-                "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-                "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-                "https://c.basemaps.cartocdn.com/rastertiles/voyager/"
-            ),
-            "© CARTO © OpenStreetMap contributors"
-        ) {
-            override fun getTileURLString(pMapTileIndex: Long): String {
-                val z = MapTileIndex.getZoom(pMapTileIndex)
-                val x = MapTileIndex.getX(pMapTileIndex)
-                val y = MapTileIndex.getY(pMapTileIndex)
-                return "https://a.basemaps.cartocdn.com/rastertiles/voyager/$z/$x/$y.png"
-            }
-        }
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MotoDarkBackground)
     ) {
-        // Real CartoDB Voyager High-Definition Map Canvas
+        // Official OpenStreetMap Standard Map Canvas (TileSourceFactory.MAPNIK)
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -132,7 +108,7 @@ fun MapScreen(
                 Configuration.getInstance().userAgentValue = "MotoNav-AndroidApp/1.0"
 
                 MapView(ctx).apply {
-                    setTileSource(cartoDbTileSource)
+                    setTileSource(TileSourceFactory.MAPNIK)
                     setMultiTouchControls(true)
                     setBuiltInZoomControls(false)
                     isTilesScaledToDpi = true
