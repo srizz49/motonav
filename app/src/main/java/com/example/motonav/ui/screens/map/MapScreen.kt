@@ -1,6 +1,7 @@
 package com.example.motonav.ui.screens.map
 
 import android.preference.PreferenceManager
+import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,6 +74,7 @@ import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.MapViewModel
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.XYTileSource
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
@@ -90,8 +92,10 @@ fun MapScreen(
     var showReportDialog by remember { mutableStateOf(false) }
     var selectedHazardType by remember { mutableStateOf("Pothole") }
     var hazardDescription by remember { mutableStateOf("") }
+    var mapViewInstance by remember { mutableStateOf<MapView?>(null) }
 
     LaunchedEffect(Unit) {
+        Log.d("MotoNav", "MotoNav Map initialized")
         mapViewModel.initLocation(context)
         mapViewModel.calculateRealRoute()
     }
@@ -135,19 +139,28 @@ fun MapScreen(
                     controller.setZoom(13.0)
                     controller.setCenter(GeoPoint(state.currentPosition.latitude, state.currentPosition.longitude))
                     overlays.add(CopyrightOverlay(ctx))
+                    mapViewInstance = this
+                    Log.d("MotoNav", "MotoNav Map style loaded")
                 }
             },
             update = { map ->
                 map.overlays.removeAll { it is Polyline || it is Marker }
 
-                // Draw OSRM Polyline Route
+                // Draw OSRM Polyline Route & Fit Camera Bounds
                 if (state.routePolyline.size >= 2) {
+                    val points = state.routePolyline.map { GeoPoint(it.latitude, it.longitude) }
                     val line = Polyline(map).apply {
-                        setPoints(state.routePolyline.map { GeoPoint(it.latitude, it.longitude) })
+                        setPoints(points)
                         outlinePaint.color = android.graphics.Color.rgb(108, 60, 235)
-                        outlinePaint.strokeWidth = 12f
+                        outlinePaint.strokeWidth = 14f
                     }
                     map.overlays.add(line)
+                    Log.d("MotoNav", "MotoNav Route layer added: ${points.size} points")
+
+                    try {
+                        val bbox = BoundingBox.fromGeoPoints(points)
+                        map.post { map.zoomToBoundingBox(bbox, true, 80) }
+                    } catch (_: Exception) {}
                 }
 
                 // Add Current Location Marker
@@ -228,7 +241,7 @@ fun MapScreen(
             }
         }
 
-        // Map Control Buttons & Report Hazard Button
+        // Map Control Buttons (Zoom In +, Zoom Out -, Recenter, Hazard Report)
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -246,6 +259,7 @@ fun MapScreen(
                 Icon(Icons.Default.Warning, contentDescription = "Report Hazard", tint = Color.White, modifier = Modifier.size(24.dp))
             }
 
+            // Zoom In (+) Button
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -253,8 +267,15 @@ fun MapScreen(
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                IconButton(onClick = {}) { Icon(Icons.Default.Add, contentDescription = "Zoom In", tint = TextPrimary) }
+                IconButton(onClick = {
+                    mapViewInstance?.controller?.zoomIn()
+                    Log.d("MotoNav", "MotoNav Zoom In")
+                }) {
+                    Icon(Icons.Default.Add, contentDescription = "Zoom In", tint = TextPrimary)
+                }
             }
+
+            // Zoom Out (-) Button
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -262,8 +283,15 @@ fun MapScreen(
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                IconButton(onClick = {}) { Icon(Icons.Default.Remove, contentDescription = "Zoom Out", tint = TextPrimary) }
+                IconButton(onClick = {
+                    mapViewInstance?.controller?.zoomOut()
+                    Log.d("MotoNav", "MotoNav Zoom Out")
+                }) {
+                    Icon(Icons.Default.Remove, contentDescription = "Zoom Out", tint = TextPrimary)
+                }
             }
+
+            // Recenter My Location Button
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -271,7 +299,14 @@ fun MapScreen(
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                IconButton(onClick = { mapViewModel.initLocation(context) }) { Icon(Icons.Default.MyLocation, contentDescription = "Recenter", tint = Color.White) }
+                IconButton(onClick = {
+                    mapViewModel.initLocation(context)
+                    mapViewInstance?.controller?.animateTo(GeoPoint(state.currentPosition.latitude, state.currentPosition.longitude))
+                    mapViewInstance?.controller?.setZoom(16.0)
+                    Log.d("MotoNav", "MotoNav Camera moved to current location")
+                }) {
+                    Icon(Icons.Default.MyLocation, contentDescription = "Recenter", tint = Color.White)
+                }
             }
         }
 
