@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -56,12 +58,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.motonav.data.model.NavigationCoordinate
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.BorderColor
 import com.example.motonav.ui.theme.ErrorRed
@@ -88,11 +93,17 @@ fun MapScreen(
     mapViewModel: MapViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val state by mapViewModel.uiState.collectAsState()
     var showReportDialog by remember { mutableStateOf(false) }
     var selectedHazardType by remember { mutableStateOf("Pothole") }
     var hazardDescription by remember { mutableStateOf("") }
     var mapViewInstance by remember { mutableStateOf<MapView?>(null) }
+
+    val triggerSearch = {
+        keyboardController?.hide()
+        mapViewModel.performSearch(state.searchQuery)
+    }
 
     LaunchedEffect(Unit) {
         Log.d("MotoNav", "MotoNav Map initialized")
@@ -208,7 +219,13 @@ fun MapScreen(
                         value = state.searchQuery,
                         onValueChange = { mapViewModel.onSearchQueryChanged(it) },
                         placeholder = { Text("Search destination, city, landmark...", color = TextSecondary) },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MotoOrange) },
+                        leadingIcon = {
+                            IconButton(onClick = { triggerSearch() }) {
+                                Icon(Icons.Default.Search, contentDescription = "Search", tint = MotoOrange)
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { triggerSearch() }),
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
                         shape = RoundedCornerShape(12.dp)
@@ -230,7 +247,16 @@ fun MapScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { mapViewModel.selectSearchResult(item) }
+                                    .clickable {
+                                        mapViewModel.selectSearchResult(item)
+                                        val lat = item.lat.toDoubleOrNull()
+                                        val lng = item.lon.toDoubleOrNull()
+                                        if (lat != null && lng != null) {
+                                            mapViewInstance?.controller?.animateTo(GeoPoint(lat, lng))
+                                            mapViewInstance?.controller?.setZoom(15.0)
+                                            mapViewModel.calculateRealRoute(NavigationCoordinate(lat, lng))
+                                        }
+                                    }
                                     .padding(12.dp)
                             ) {
                                 Text(text = item.display_name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
