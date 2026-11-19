@@ -61,7 +61,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.motonav.BuildConfig
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.BorderColor
 import com.example.motonav.ui.theme.ErrorRed
@@ -97,22 +96,25 @@ fun MapScreen(
         mapViewModel.calculateRealRoute()
     }
 
-    val stadiaApiKey = BuildConfig.STADIA_MAPS_API_KEY
-    val stadiaTileSource = remember {
+    val cartoDbTileSource = remember {
         object : XYTileSource(
-            "StadiaAlidadeSmooth",
-            2,
+            "CartoDB_Voyager",
+            1,
             20,
             256,
             ".png",
-            arrayOf("https://tiles.stadiamaps.com/tiles/alidade_smooth/"),
-            "© Stadia Maps © OpenMapTiles © OpenStreetMap contributors"
+            arrayOf(
+                "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+                "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+                "https://c.basemaps.cartocdn.com/rastertiles/voyager/"
+            ),
+            "© CARTO © OpenStreetMap contributors"
         ) {
             override fun getTileURLString(pMapTileIndex: Long): String {
                 val z = MapTileIndex.getZoom(pMapTileIndex)
                 val x = MapTileIndex.getX(pMapTileIndex)
                 val y = MapTileIndex.getY(pMapTileIndex)
-                return "https://tiles.stadiamaps.com/tiles/alidade_smooth/$z/$x/$y.png?api_key=$stadiaApiKey"
+                return "https://a.basemaps.cartocdn.com/rastertiles/voyager/$z/$x/$y.png"
             }
         }
     }
@@ -122,7 +124,7 @@ fun MapScreen(
             .fillMaxSize()
             .background(MotoDarkBackground)
     ) {
-        // Real Map Canvas
+        // Real CartoDB Voyager High-Definition Map Canvas
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -130,7 +132,7 @@ fun MapScreen(
                 Configuration.getInstance().userAgentValue = "MotoNav-AndroidApp/1.0"
 
                 MapView(ctx).apply {
-                    setTileSource(stadiaTileSource)
+                    setTileSource(cartoDbTileSource)
                     setMultiTouchControls(true)
                     setBuiltInZoomControls(false)
                     isTilesScaledToDpi = true
