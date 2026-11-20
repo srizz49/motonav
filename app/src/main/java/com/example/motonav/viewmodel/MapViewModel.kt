@@ -1,6 +1,7 @@
 package com.example.motonav.viewmodel
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.motonav.data.model.MapMarkerModel
@@ -11,6 +12,8 @@ import com.example.motonav.data.remote.OsrmRoutingApi
 import com.example.motonav.data.repository.LocationRepository
 import com.example.motonav.data.repository.MarkerRepository
 import com.example.motonav.data.repository.RouteScoringEngine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +46,7 @@ class MapViewModel : ViewModel() {
 
     private val markerRepository = MarkerRepository()
     private var locationRepository: LocationRepository? = null
+    private var searchDebounceJob: Job? = null
 
     val markers: StateFlow<List<MapMarkerModel>> = markerRepository.markers
 
@@ -64,23 +68,45 @@ class MapViewModel : ViewModel() {
 
     fun onSearchQueryChanged(query: String) {
         _uiState.value = _uiState.value.copy(searchQuery = query)
+        searchDebounceJob?.cancel()
         if (query.length >= 3) {
-            searchDestination(query)
+            searchDebounceJob = viewModelScope.launch {
+                delay(400) // 400ms Debounce
+                performSearch(query)
+            }
+        } else {
+            _uiState.value = _uiState.value.copy(searchResults = emptyList())
         }
     }
 
-    private fun searchDestination(query: String) {
+    fun performSearch(query: String = _uiState.value.searchQuery) {
+        if (query.isBlank()) return
         viewModelScope.launch {
+            Log.d("MotoNav", "========== MOTO NAV SEARCH ==========")
+            Log.d("MotoNav", "MOTO NAV SEARCH REQUEST: $query")
             _uiState.value = _uiState.value.copy(isSearching = true)
             try {
                 val response = NominatimSearchApi.instance.searchPlaces(query)
+                val code = response.code()
+                Log.d("MotoNav", "MOTO NAV SEARCH RESPONSE CODE: $code")
                 if (response.isSuccessful && response.body() != null) {
+                    val results = response.body()!!
+                    Log.d("MotoNav", "MOTO NAV SEARCH RESULT COUNT: ${results.size}")
+                    results.firstOrNull()?.let { first ->
+                        Log.d("MotoNav", "MOTO NAV FIRST RESULT: ${first.display_name}")
+                        Log.d("MotoNav", "MOTO NAV LATITUDE: ${first.lat}")
+                        Log.d("MotoNav", "MOTO NAV LONGITUDE: ${first.lon}")
+                    }
                     _uiState.value = _uiState.value.copy(
-                        searchResults = response.body()!!,
+                        searchResults = results,
                         isSearching = false
                     )
+                } else {
+                    Log.d("MotoNav", "MOTO NAV SEARCH ERROR: ${response.message()}")
+                    _uiState.value = _uiState.value.copy(isSearching = false)
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.d("MotoNav", "MOTO NAV SEARCH ERROR: ${e.localizedMessage}")
                 _uiState.value = _uiState.value.copy(isSearching = false)
             }
         }

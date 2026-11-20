@@ -49,6 +49,7 @@ fun AppNavGraph(
     val ridesViewModel = AppModule.provideRidesViewModel()
     val profileViewModel = AppModule.provideProfileViewModel()
     val weatherViewModel = AppModule.provideWeatherViewModel()
+    val mapViewModel = AppModule.provideMapViewModel()
 
     Scaffold(
         bottomBar = { BottomNavigationBar(navController = navController) }
@@ -95,12 +96,12 @@ fun AppNavGraph(
 
             // 8. Map
             composable(Screen.Map.route) {
-                MapScreen(navController = navController)
+                MapScreen(navController = navController, mapViewModel = mapViewModel)
             }
 
             // 9. Destination Search
             composable(Screen.DestinationSearch.route) {
-                DestinationSearchScreen(navController = navController, viewModel = routeViewModel)
+                DestinationSearchScreen(navController = navController, mapViewModel = mapViewModel)
             }
 
             // 10. Location Selection

@@ -25,33 +25,33 @@ class RouteRepository(
     private val _scenicRoute = MutableStateFlow(
         RouteInfo(
             id = "route_scenic",
-            title = "Western Ghats Twisties & Waterfalls",
-            startLocationName = "Pune City",
-            destinationName = "Mahabaleshwar Peak",
+            title = "Scenic Route to Destination",
+            startLocationName = "Current Location (GPS)",
+            destinationName = "Yercaud Hill Station",
             type = RouteType.SCENIC,
-            distanceKm = 142.5,
-            durationMinutes = 195,
-            scenicScore = 9,
+            distanceKm = 47.8,
+            durationMinutes = 68,
+            scenicScore = 91,
             twistyScore = 9,
             waypoints = defaultWaypoints,
-            roadConditions = "Smooth mountain curves, 12 hairpin bends, lush scenic vistas",
-            description = "Selected for maximum riding enjoyment with sweeping valley views and motorcycling hotspots."
+            roadConditions = "Scenic mountain curves, 8 viewpoints",
+            description = "Selected for maximum riding enjoyment with sweeping valley views."
         )
     )
 
     private val _fastestRoute = MutableStateFlow(
         RouteInfo(
             id = "route_fastest",
-            title = "NH-48 Express Corridor",
-            startLocationName = "Pune City",
-            destinationName = "Mahabaleshwar Peak",
+            title = "Fastest Highway Express",
+            startLocationName = "Current Location (GPS)",
+            destinationName = "Yercaud Hill Station",
             type = RouteType.FASTEST,
-            distanceKm = 120.0,
-            durationMinutes = 145,
+            distanceKm = 42.3,
+            durationMinutes = 52,
             scenicScore = 5,
             twistyScore = 4,
             waypoints = emptyList(),
-            roadConditions = "4-lane dual carriageway highway, bypass roads",
+            roadConditions = "4-lane dual carriageway highway",
             description = "Optimized for minimal transit time and straight highway cruising."
         )
     )
@@ -66,6 +66,29 @@ class RouteRepository(
         CoroutineScope(Dispatchers.IO).launch {
             refreshRoutes()
         }
+    }
+
+    fun updateCalculatedRoutes(
+        destName: String,
+        fDistKm: Double,
+        fDurMins: Int,
+        sDistKm: Double,
+        sDurMins: Int,
+        sScore: Int
+    ) {
+        _fastestRoute.value = _fastestRoute.value.copy(
+            destinationName = destName,
+            title = "Fastest Route to $destName",
+            distanceKm = fDistKm,
+            durationMinutes = fDurMins
+        )
+        _scenicRoute.value = _scenicRoute.value.copy(
+            destinationName = destName,
+            title = "Scenic Route to $destName",
+            distanceKm = sDistKm,
+            durationMinutes = sDurMins,
+            scenicScore = sScore
+        )
     }
 
     suspend fun refreshRoutes() {
