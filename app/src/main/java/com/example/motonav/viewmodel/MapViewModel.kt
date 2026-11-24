@@ -10,190 +10,278 @@ import com.example.motonav.data.model.OsmSearchLocation
 import com.example.motonav.data.remote.NominatimSearchApi
 import com.example.motonav.data.remote.OsrmRoutingApi
 import com.example.motonav.data.repository.LocationRepository
-import com.example.motonav.data.repository.MarkerRepository
-import com.example.motonav.data.repository.RouteScoringEngine
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import com.example.motonav.di.AppModule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class MapUiState(
-    val currentPosition: NavigationCoordinate = NavigationCoordinate(18.5204, 73.8567),
-    val destinationPosition: NavigationCoordinate? = NavigationCoordinate(11.7753, 78.2093), // Yercaud
-    val destinationName: String = "Yercaud Hill Station",
+    val currentPosition: NavigationCoordinate = NavigationCoordinate(0.0, 0.0),
+    val hasRealLocation: Boolean = false,
+    val destinationPosition: NavigationCoordinate? = null,
+    val destinationName: String = "",
     val searchQuery: String = "",
     val searchResults: List<OsmSearchLocation> = emptyList(),
     val isSearching: Boolean = false,
-    val selectedRouteType: String = "RECOMMENDED", // FASTEST vs SCENIC vs RECOMMENDED
-    val fastestDistanceKm: Double = 42.3,
-    val fastestDurationMins: Int = 52,
-    val scenicDistanceKm: Double = 47.8,
-    val scenicDurationMins: Int = 68,
-    val scenicScore: Int = 91,
     val routePolyline: List<NavigationCoordinate> = emptyList(),
     val markers: List<MapMarkerModel> = emptyList(),
-    val bikeMileageKmpl: Double = 40.0,
-    val fuelPriceInr: Double = 105.0,
-    val fuelRequiredLitres: Double = 1.06,
-    val fuelCostInr: Double = 113.0,
+    val distanceKm: Double = 0.0,
+    val durationMins: Int = 0,
     val isLoadingRoute: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val isLocationPermissionGranted: Boolean = false
 )
 
 class MapViewModel : ViewModel() {
 
-    private val markerRepository = MarkerRepository()
     private var locationRepository: LocationRepository? = null
-    private var searchDebounceJob: Job? = null
+    private var lastSearchTimestamp: Long = 0L
 
-    val markers: StateFlow<List<MapMarkerModel>> = markerRepository.markers
-
-    private val _uiState = MutableStateFlow(MapUiState(markers = markerRepository.markers.value))
+    private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
     fun initLocation(context: Context) {
         if (locationRepository == null) {
-            locationRepository = LocationRepository(context.applicationContext)
-            locationRepository?.startLocationUpdates()
+            val repo = LocationRepository(context.applicationContext)
+            locationRepository = repo
+            repo.startLocationUpdates()
 
             viewModelScope.launch {
-                locationRepository?.currentLocation?.collect { coord ->
-                    _uiState.value = _uiState.value.copy(currentPosition = coord)
-                }
-            }
-        }
-    }
+                repo.currentLocation.collect { coord ->
+                    // Only accept real GPS coordinates
+                    if (coord.latitude != 0.0 && coord.longitude != 0.0) {
+                        val wasFirstFix = !_uiState.value.hasRealLocation
+                        _uiState.value = _uiState.value.copy(
+                            currentPosition = coord,
+                            hasRealLocation = true,
+                            isLocationPermissionGranted = true,
+                            errorMessage = null
+                        )
+                        Log.d("MotoNav", "MapViewModel received GPS location: ${coord.latitude}, ${coord.longitude}")
 
-    fun onSearchQueryChanged(query: String) {
-        _uiState.value = _uiState.value.copy(searchQuery = query)
-        searchDebounceJob?.cancel()
-        if (query.length >= 3) {
-            searchDebounceJob = viewModelScope.launch {
-                delay(400) // 400ms Debounce
-                performSearch(query)
+                        // If user already picked a destination, recalculate route automatically with real GPS
+                        if (wasFirstFix && _uiState.value.destinationPosition != null && _uiState.value.routePolyline.isEmpty()) {
+                            calculateRoute()
+                        }
+                    }
+                }
             }
         } else {
-            _uiState.value = _uiState.value.copy(searchResults = emptyList())
+            locationRepository?.startLocationUpdates()
         }
     }
 
+    fun refreshLocation() {
+        locationRepository?.requestFreshLocation()
+    }
+
+    fun updateCurrentLocationManually(latitude: Double, longitude: Double) {
+        val coord = NavigationCoordinate(latitude, longitude)
+        _uiState.value = _uiState.value.copy(
+            currentPosition = coord,
+            hasRealLocation = true,
+            isLocationPermissionGranted = true,
+            errorMessage = null
+        )
+        if (_uiState.value.destinationPosition != null) {
+            calculateRoute()
+        }
+    }
+
+    fun onLocationPermissionGranted(context: Context) {
+        _uiState.value = _uiState.value.copy(
+            isLocationPermissionGranted = true,
+            errorMessage = null
+        )
+        initLocation(context)
+    }
+
+    fun onLocationPermissionDenied() {
+        _uiState.value = _uiState.value.copy(
+            isLocationPermissionGranted = false,
+            errorMessage = "Location permission is required to show your current location and route from your position."
+        )
+    }
+
+    /**
+     * Updates query text only. Autocomplete/search-as-you-type is intentionally NOT implemented
+     * to strictly adhere to Nominatim's public API fair-use policy (< 1 request/sec, no search-as-you-type).
+     */
+    fun onSearchQueryChanged(query: String) {
+        _uiState.value = _uiState.value.copy(searchQuery = query)
+    }
+
+    /**
+     * Executes geocoding search against Nominatim only when the user explicitly triggers Search.
+     */
     fun performSearch(query: String = _uiState.value.searchQuery) {
-        if (query.isBlank()) return
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Please enter a destination to search.")
+            return
+        }
+
+        val currentTime = System.currentTimeMillis()
+        if (currentTime - lastSearchTimestamp < 1000) {
+            Log.d("MotoNav", "Throttling search to comply with Nominatim limit (max 1 request/sec)")
+            return
+        }
+        lastSearchTimestamp = currentTime
+
         viewModelScope.launch {
-            Log.d("MotoNav", "========== MOTO NAV SEARCH ==========")
-            Log.d("MotoNav", "MOTO NAV SEARCH REQUEST: $query")
-            _uiState.value = _uiState.value.copy(isSearching = true)
+            Log.d("MotoNav", "Performing Nominatim search for: $trimmed")
+            _uiState.value = _uiState.value.copy(isSearching = true, errorMessage = null)
             try {
-                val response = NominatimSearchApi.instance.searchPlaces(query)
-                val code = response.code()
-                Log.d("MotoNav", "MOTO NAV SEARCH RESPONSE CODE: $code")
+                val response = NominatimSearchApi.instance.searchPlaces(query = trimmed, limit = 5)
                 if (response.isSuccessful && response.body() != null) {
                     val results = response.body()!!
-                    Log.d("MotoNav", "MOTO NAV SEARCH RESULT COUNT: ${results.size}")
-                    results.firstOrNull()?.let { first ->
-                        Log.d("MotoNav", "MOTO NAV FIRST RESULT: ${first.display_name}")
-                        Log.d("MotoNav", "MOTO NAV LATITUDE: ${first.lat}")
-                        Log.d("MotoNav", "MOTO NAV LONGITUDE: ${first.lon}")
+                    Log.d("MotoNav", "Nominatim search returned ${results.size} results")
+                    if (results.isEmpty()) {
+                        _uiState.value = _uiState.value.copy(
+                            searchResults = emptyList(),
+                            isSearching = false,
+                            errorMessage = "No locations found for '$trimmed'."
+                        )
+                    } else {
+                        _uiState.value = _uiState.value.copy(
+                            searchResults = results,
+                            isSearching = false,
+                            errorMessage = null
+                        )
                     }
-                    _uiState.value = _uiState.value.copy(
-                        searchResults = results,
-                        isSearching = false
-                    )
                 } else {
-                    Log.d("MotoNav", "MOTO NAV SEARCH ERROR: ${response.message()}")
-                    _uiState.value = _uiState.value.copy(isSearching = false)
+                    Log.e("MotoNav", "Nominatim search error code: ${response.code()}")
+                    _uiState.value = _uiState.value.copy(
+                        isSearching = false,
+                        errorMessage = "Search failed. Check your internet connection."
+                    )
                 }
             } catch (e: Exception) {
-                Log.d("MotoNav", "MOTO NAV SEARCH ERROR: ${e.localizedMessage}")
-                _uiState.value = _uiState.value.copy(isSearching = false)
+                Log.e("MotoNav", "Nominatim search network error: ${e.message}")
+                _uiState.value = _uiState.value.copy(
+                    isSearching = false,
+                    errorMessage = "Unable to connect to search service. Check your internet connection."
+                )
             }
         }
     }
 
     fun selectSearchResult(result: OsmSearchLocation) {
-        val lat = result.lat.toDoubleOrNull() ?: return
-        val lng = result.lon.toDoubleOrNull() ?: return
+        val lat = result.lat.toDoubleOrNull()
+        val lng = result.lon.toDoubleOrNull()
+
+        if (lat == null || lng == null) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Invalid coordinates for selected destination.")
+            return
+        }
 
         val destCoord = NavigationCoordinate(lat, lng)
         _uiState.value = _uiState.value.copy(
             destinationPosition = destCoord,
             destinationName = result.display_name,
             searchResults = emptyList(),
-            searchQuery = result.display_name
+            searchQuery = result.display_name,
+            errorMessage = null
         )
 
-        calculateRealRoute(destCoord)
+        calculateRoute(destCoord)
     }
 
-    fun selectRouteType(type: String) {
-        _uiState.value = _uiState.value.copy(selectedRouteType = type)
-        recalculateFuel()
+    fun clearDestination() {
+        _uiState.value = _uiState.value.copy(
+            destinationPosition = null,
+            destinationName = "",
+            searchQuery = "",
+            searchResults = emptyList(),
+            routePolyline = emptyList(),
+            distanceKm = 0.0,
+            durationMins = 0,
+            errorMessage = null
+        )
+        AppModule.routeRepository.clearRoute()
     }
 
-    fun calculateRealRoute(targetDest: NavigationCoordinate? = null) {
-        val dest = targetDest ?: _uiState.value.destinationPosition ?: return
+    fun calculateRoute(targetDest: NavigationCoordinate? = null) {
+        val dest = targetDest ?: _uiState.value.destinationPosition
+        if (dest == null) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Please select a destination first.")
+            return
+        }
+
+        val start = _uiState.value.currentPosition
+        if (!_uiState.value.hasRealLocation || (start.latitude == 0.0 && start.longitude == 0.0)) {
+            _uiState.value = _uiState.value.copy(
+                errorMessage = "Waiting for GPS location to calculate route..."
+            )
+            locationRepository?.requestFreshLocation()
+            return
+        }
+
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoadingRoute = true, errorMessage = null)
-            val start = _uiState.value.currentPosition
+            // OSRM coordinates format: LONGITUDE,LATITUDE
             val coords = "${start.longitude},${start.latitude};${dest.longitude},${dest.latitude}"
+            Log.d("MotoNav", "Requesting OSRM road route: $coords")
 
             try {
                 val response = OsrmRoutingApi.instance.calculateRoute(coords)
                 if (response.isSuccessful && response.body()?.routes?.isNotEmpty() == true) {
                     val primaryRoute = response.body()!!.routes!!.first()
 
+                    // GeoJSON coordinates format: [ [lon, lat], [lon, lat], ... ]
                     val rawCoords = primaryRoute.geometry?.coordinates ?: emptyList()
                     val polyline = rawCoords.mapNotNull { pt ->
-                        if (pt.size >= 2) NavigationCoordinate(pt[1], pt[0]) else null
+                        if (pt.size >= 2) {
+                            // pt[0] is longitude, pt[1] is latitude
+                            NavigationCoordinate(latitude = pt[1], longitude = pt[0])
+                        } else null
                     }
 
-                    val fDist = (primaryRoute.distance / 1000.0 * 10).toInt() / 10.0
-                    val fDur = (primaryRoute.duration / 60.0).toInt()
+                    if (polyline.isEmpty()) {
+                        _uiState.value = _uiState.value.copy(
+                            isLoadingRoute = false,
+                            errorMessage = "No drivable road route found between locations."
+                        )
+                        return@launch
+                    }
 
-                    val sDist = (fDist * 1.12 * 10).toInt() / 10.0
-                    val sDur = (fDur * 1.25).toInt()
-                    val score = RouteScoringEngine.calculateScenicScore(primaryRoute)
+                    // Convert distance from meters to km (1 decimal place)
+                    val distKm = (primaryRoute.distance / 1000.0 * 10).toInt() / 10.0
+                    // Convert duration from seconds to minutes
+                    val durMins = Math.max(1, (primaryRoute.duration / 60.0).toInt())
+
+                    Log.d("MotoNav", "OSRM Route calculated: ${distKm} km, ${durMins} mins, ${polyline.size} road points")
 
                     _uiState.value = _uiState.value.copy(
-                        fastestDistanceKm = fDist,
-                        fastestDurationMins = fDur,
-                        scenicDistanceKm = sDist,
-                        scenicDurationMins = sDur,
-                        scenicScore = score,
+                        distanceKm = distKm,
+                        durationMins = durMins,
                         routePolyline = polyline,
-                        isLoadingRoute = false
+                        isLoadingRoute = false,
+                        errorMessage = null
                     )
 
-                    recalculateFuel()
+                    // Propagate to routeRepository for shared access
+                    AppModule.routeRepository.updateCalculatedRoute(
+                        destName = _uiState.value.destinationName.ifBlank { "Destination" },
+                        distKm = distKm,
+                        durMins = durMins
+                    )
+                } else {
+                    Log.e("MotoNav", "OSRM route failed: code=${response.code()}")
+                    _uiState.value = _uiState.value.copy(
+                        isLoadingRoute = false,
+                        errorMessage = "Unable to calculate route. Check your internet connection."
+                    )
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("MotoNav", "OSRM exception: ${e.message}")
                 _uiState.value = _uiState.value.copy(
                     isLoadingRoute = false,
-                    errorMessage = "Unable to connect to OSRM route service."
+                    errorMessage = "Unable to calculate route. Check your internet connection."
                 )
             }
         }
-    }
-
-    fun updateFuelInputs(mileageKmpl: String, fuelPriceInr: String) {
-        val m = mileageKmpl.toDoubleOrNull() ?: 40.0
-        val p = fuelPriceInr.toDoubleOrNull() ?: 105.0
-        _uiState.value = _uiState.value.copy(bikeMileageKmpl = m, fuelPriceInr = p)
-        recalculateFuel()
-    }
-
-    private fun recalculateFuel() {
-        val state = _uiState.value
-        val activeDist = if (state.selectedRouteType == "FASTEST") state.fastestDistanceKm else state.scenicDistanceKm
-        val reqLitres = activeDist / state.bikeMileageKmpl
-        val cost = reqLitres * state.fuelPriceInr
-
-        _uiState.value = state.copy(
-            fuelRequiredLitres = (reqLitres * 100).toInt() / 100.0,
-            fuelCostInr = (cost * 10).toInt() / 10.0
-        )
     }
 
     override fun onCleared() {

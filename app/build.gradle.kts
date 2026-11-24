@@ -1,17 +1,7 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
-
-val localProperties = Properties()
-val localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localProperties.load(localPropertiesFile.inputStream())
-}
-val locationIqApiKey = localProperties.getProperty("LOCATIONIQ_API_KEY") ?: "pk.e42d76f09e86c0e8a7efbc7102e3b4a2"
-val stadiaApiKey = localProperties.getProperty("STADIA_MAPS_API_KEY") ?: "c3fa93b2-6017-47b2-bd77-1d6e5a409f58"
 
 android {
     namespace = "com.example.motonav"
@@ -25,8 +15,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "LOCATIONIQ_API_KEY", "\"$locationIqApiKey\"")
-        buildConfigField("String", "STADIA_MAPS_API_KEY", "\"$stadiaApiKey\"")
     }
 
     buildTypes {
@@ -61,6 +49,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.google.ai.client.generativeai:generativeai:0.9.0")
     implementation(libs.coil.compose)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)

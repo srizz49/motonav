@@ -1,11 +1,9 @@
 package com.example.motonav.data.model
 
 enum class MarkerType {
-    ACCIDENT,
-    SCENIC_PLACE,
     FUEL_STATION,
     DESTINATION,
-    HAZARD
+    CURRENT_LOCATION
 }
 
 data class MapMarkerModel(

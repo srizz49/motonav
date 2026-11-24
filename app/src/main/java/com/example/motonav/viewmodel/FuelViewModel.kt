@@ -7,21 +7,28 @@ import com.example.motonav.data.model.Bike
 import com.example.motonav.data.model.FuelEstimate
 import com.example.motonav.data.repository.FuelRepository
 import com.example.motonav.data.repository.FuelStation
+import com.example.motonav.data.repository.RouteRepository
+import com.example.motonav.data.repository.WeatherRepository
+import com.example.motonav.di.AppModule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class FuelUiState(
-    val distanceInput: String = "142.5",
-    val mileageInput: String = "30.0",
+    val distanceInput: String = "120.0",
+    val mileageInput: String = "35.0",
     val priceInput: String = "102.50",
     val selectedBike: Bike? = null,
     val availableBikes: List<Bike> = emptyList(),
     val estimate: FuelEstimate? = null,
+    val smartRange: PredictiveFuelAiModel.SmartAiRangePrediction? = null,
+    val fuelTankPercent: Float = 75f,
+    val cruiseSpeedKmh: Float = 75f,
+    val elevationGainMeters: Float = 150f,
+    val liveHeadwindKmh: Float = 15f,
     val aiEfficiencyRating: String = "Optimal Cruise",
-    val scenicRouteCostInr: Double = 486.8,
-    val fastestRouteCostInr: Double = 410.0,
+    val fastestRouteCostInr: Double = 351.4,
     val isManualPrice: Boolean = true,
     val errorMessage: String? = null,
     val nearbyStations: List<FuelStation> = emptyList(),
@@ -29,7 +36,9 @@ data class FuelUiState(
 )
 
 class FuelViewModel(
-    private val fuelRepository: FuelRepository
+    private val fuelRepository: FuelRepository,
+    private val routeRepository: RouteRepository = AppModule.routeRepository,
+    private val weatherRepository: WeatherRepository = AppModule.weatherRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FuelUiState(nearbyStations = fuelRepository.fuelStations.value))
@@ -37,12 +46,22 @@ class FuelViewModel(
 
     init {
         viewModelScope.launch {
+            routeRepository.currentRoute.collect { route ->
+                if (route != null && route.distanceKm > 0) {
+                    _uiState.value = _uiState.value.copy(
+                        distanceInput = String.format(java.util.Locale.US, "%.1f", route.distanceKm)
+                    )
+                    calculateFuel()
+                }
+            }
+        }
+        viewModelScope.launch {
             fuelRepository.bikes.collect { bikesList ->
                 val defaultB = bikesList.find { it.isDefault } ?: bikesList.firstOrNull()
                 _uiState.value = _uiState.value.copy(
                     availableBikes = bikesList,
                     selectedBike = defaultB,
-                    mileageInput = defaultB?.mileageKmpl?.toString() ?: "30.0"
+                    mileageInput = defaultB?.mileageKmpl?.toString() ?: "35.0"
                 )
                 calculateFuel()
             }
@@ -60,6 +79,14 @@ class FuelViewModel(
                 }
             }
         }
+        viewModelScope.launch {
+            weatherRepository.currentLocationWeather.collect { w ->
+                if (w.isLive) {
+                    _uiState.value = _uiState.value.copy(liveHeadwindKmh = w.windSpeedKmh.toFloat())
+                    calculateFuel()
+                }
+            }
+        }
     }
 
     fun refreshStations() {
@@ -68,6 +95,21 @@ class FuelViewModel(
             fuelRepository.refreshFuelData()
             _uiState.value = _uiState.value.copy(isLoading = false)
         }
+    }
+
+    fun onFuelTankPercentChanged(value: Float) {
+        _uiState.value = _uiState.value.copy(fuelTankPercent = value.coerceIn(5f, 100f))
+        calculateFuel()
+    }
+
+    fun onCruiseSpeedChanged(value: Float) {
+        _uiState.value = _uiState.value.copy(cruiseSpeedKmh = value.coerceIn(30f, 140f))
+        calculateFuel()
+    }
+
+    fun onElevationGainChanged(value: Float) {
+        _uiState.value = _uiState.value.copy(elevationGainMeters = value.coerceIn(0f, 2500f))
+        calculateFuel()
     }
 
     fun onDistanceChanged(value: String) {
@@ -111,15 +153,35 @@ class FuelViewModel(
             return
         }
 
-        val aiPrediction = PredictiveFuelAiModel.predictFuelUsage(
+        val currentBike = _uiState.value.selectedBike
+        val tankCapacity = currentBike?.fuelTankCapacityLitres ?: 15.0
+        val engineCc = currentBike?.engineCc ?: 350
+        val windKmh = _uiState.value.liveHeadwindKmh.toDouble()
+        val cruiseSpeed = _uiState.value.cruiseSpeedKmh.toDouble()
+        val elevation = _uiState.value.elevationGainMeters.toDouble()
+        val tankFraction = (_uiState.value.fuelTankPercent / 100.0).coerceIn(0.05, 1.0)
+
+        val smartPrediction = PredictiveFuelAiModel.predictSmartRange(
+            tripDistanceKm = dist,
+            baseMileageKmpl = mlg,
+            tankCapacityLitres = tankCapacity,
+            fuelLevelFraction = tankFraction,
+            engineCc = engineCc,
+            petrolPriceInr = prc,
+            headwindKmh = windKmh,
+            avgSpeedKmh = cruiseSpeed,
+            elevationGainMeters = elevation
+        )
+
+        val aiLegacyPrediction = PredictiveFuelAiModel.predictFuelUsage(
             distanceKm = dist,
             baseMileageKmpl = mlg,
             petrolPriceInr = prc,
-            elevationGainMeters = 350.0,
-            avgSpeedKmh = 60.0
+            elevationGainMeters = elevation,
+            avgSpeedKmh = cruiseSpeed
         )
 
-        val bikeName = _uiState.value.selectedBike?.let { "${it.make} ${it.model}" } ?: "Selected Motorcycle"
+        val bikeName = currentBike?.let { "${it.make} ${it.model}" } ?: "Selected Motorcycle"
         val est = fuelRepository.calculateFuelEstimate(
             distanceKm = dist,
             mileageKmpl = mlg,
@@ -130,9 +192,9 @@ class FuelViewModel(
 
         _uiState.value = _uiState.value.copy(
             estimate = est,
-            aiEfficiencyRating = aiPrediction.aiEfficiencyRating,
-            scenicRouteCostInr = aiPrediction.estimatedCostInr,
-            fastestRouteCostInr = (aiPrediction.estimatedCostInr * 0.85 * 10).toInt() / 10.0,
+            smartRange = smartPrediction,
+            aiEfficiencyRating = smartPrediction.aiEfficiencyRating,
+            fastestRouteCostInr = smartPrediction.estimatedCostInr,
             errorMessage = null
         )
     }

@@ -26,6 +26,7 @@ class DataStoreManager(private val context: Context) {
         val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val KEY_PETROL_PRICE_INR = doublePreferencesKey("petrol_price_inr")
         val KEY_DEFAULT_BIKE_ID = stringPreferencesKey("default_bike_id")
+        val KEY_GEMINI_API_KEY = stringPreferencesKey("gemini_api_key")
     }
 
     val isLoggedInFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
@@ -62,6 +63,10 @@ class DataStoreManager(private val context: Context) {
 
     val defaultBikeIdFlow: Flow<String> = context.dataStore.data.map { prefs ->
         prefs[KEY_DEFAULT_BIKE_ID] ?: ""
+    }
+
+    val geminiApiKeyFlow: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[KEY_GEMINI_API_KEY] ?: ""
     }
 
     /**
@@ -128,6 +133,12 @@ class DataStoreManager(private val context: Context) {
     suspend fun setDefaultBikeId(bikeId: String) {
         context.dataStore.edit { prefs ->
             prefs[KEY_DEFAULT_BIKE_ID] = bikeId
+        }
+    }
+
+    suspend fun setGeminiApiKey(apiKey: String) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_GEMINI_API_KEY] = apiKey.trim()
         }
     }
 }

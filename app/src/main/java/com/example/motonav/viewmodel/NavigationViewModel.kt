@@ -1,147 +1,356 @@
 package com.example.motonav.viewmodel
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
-import android.os.Bundle
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.motonav.data.model.ManeuverInstruction
+import com.example.motonav.data.model.NavigationCoordinate
+import com.example.motonav.data.model.TurnInstructionFormatter
+import com.example.motonav.data.model.TurnStep
 import com.example.motonav.data.remote.OsrmRoutingApi
+import com.example.motonav.data.repository.LocationRepository
+import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.VoiceNavigationManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class NavigationUiState(
-    val nextInstruction: String = "Proceed on current route",
-    val secondaryInstruction: String = "Follow OpenStreetMap route",
-    val distanceToNextTurn: String = "350 m",
-    val currentSpeedKmh: Int = 0,
-    val speedLimitKmh: Int = 60,
-    val remainingDistanceKm: Double = 42.0,
-    val remainingMinutes: Int = 45,
-    val etaString: String = "10:42 AM",
-    val currentLatitude: Double = 18.5204,
-    val currentLongitude: Double = 73.8567,
-    val destinationLatitude: Double = 18.7557,
-    val destinationLongitude: Double = 73.4091,
-    val activeRoadName: String = "Anna Salai",
-    val hazardAlertMessage: String? = null,
-    val isReRouting: Boolean = false,
-    val isMuted: Boolean = false,
     val isNavigating: Boolean = true,
-    val hasLocationPermission: Boolean = true
+    val isCameraLocked: Boolean = true,
+    val isNorthUp: Boolean = false,
+    val currentPosition: NavigationCoordinate = NavigationCoordinate(0.0, 0.0),
+    val currentSpeedKmh: Int = 0,
+    val currentBearing: Float = 0f,
+    val destinationPosition: NavigationCoordinate = NavigationCoordinate(0.0, 0.0),
+    val destinationName: String = "",
+    val routePolyline: List<NavigationCoordinate> = emptyList(),
+    val steps: List<TurnStep> = emptyList(),
+    val currentStepIndex: Int = 0,
+    val nextInstruction: String = "Proceed along the route",
+    val nextRoadName: String = "",
+    val distanceToNextTurnMeters: Int = 0,
+    val distanceToNextTurnText: String = "",
+    val secondaryInstruction: String = "",
+    val currentManeuverType: String = "straight",
+    val currentManeuverModifier: String = "straight",
+    val remainingDistanceKm: Double = 0.0,
+    val remainingMinutes: Int = 0,
+    val etaString: String = "",
+    val isMuted: Boolean = false,
+    val hasArrived: Boolean = false,
+    val isReRouting: Boolean = false
 )
 
-class NavigationViewModel : ViewModel(), LocationListener {
+class NavigationViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(NavigationUiState())
     val uiState: StateFlow<NavigationUiState> = _uiState.asStateFlow()
 
-    private var locationManager: LocationManager? = null
+    private var locationRepository: LocationRepository? = null
     private var voiceManager: VoiceNavigationManager? = null
     private var lastSpokenInstruction: String = ""
+    private var hasAnnouncedCurrentStep = false
 
-    @SuppressLint("MissingPermission")
-    fun startRealGpsTracking(context: Context) {
-        if (voiceManager == null) {
-            voiceManager = VoiceNavigationManager(context)
-        }
+    fun startNavigation(
+        start: NavigationCoordinate,
+        destination: NavigationCoordinate,
+        destName: String,
+        initialPolyline: List<NavigationCoordinate>,
+        initialDistanceKm: Double,
+        initialDurationMins: Int
+    ) {
+        val eta = calculateEtaString(initialDurationMins)
+        _uiState.value = NavigationUiState(
+            isNavigating = true,
+            isCameraLocked = true,
+            currentPosition = start,
+            destinationPosition = destination,
+            destinationName = destName,
+            routePolyline = initialPolyline,
+            remainingDistanceKm = initialDistanceKm,
+            remainingMinutes = initialDurationMins,
+            etaString = eta
+        )
 
-        try {
-            locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-            locationManager?.let { lm ->
-                if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                    lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 5f, this)
-                }
-                if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                    lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, this)
-                }
-            }
-        } catch (_: Exception) {
-            _uiState.value = _uiState.value.copy(hasLocationPermission = false)
-        }
-
-        fetchRealOsrmRoute()
+        fetchOsrmTurnSteps(start, destination)
     }
 
-    private fun fetchRealOsrmRoute() {
+    fun initTracking(context: Context) {
+        if (voiceManager == null) {
+            voiceManager = VoiceNavigationManager(context.applicationContext)
+        }
+
+        // Recover destination from MapViewModel if not yet initialized
+        if (_uiState.value.destinationPosition.latitude == 0.0) {
+            val mapState = AppModule.provideMapViewModel().uiState.value
+            if (mapState.destinationPosition != null) {
+                startNavigation(
+                    start = mapState.currentPosition,
+                    destination = mapState.destinationPosition,
+                    destName = mapState.destinationName,
+                    initialPolyline = mapState.routePolyline,
+                    initialDistanceKm = mapState.distanceKm,
+                    initialDurationMins = mapState.durationMins
+                )
+            }
+        }
+
+        if (locationRepository == null) {
+            val repo = LocationRepository(context.applicationContext)
+            locationRepository = repo
+            repo.startLocationUpdates()
+
+            viewModelScope.launch {
+                repo.currentLocation.collect { coord ->
+                    if (coord.latitude != 0.0 || coord.longitude != 0.0) {
+                        onLocationUpdate(coord)
+                    }
+                }
+            }
+
+            viewModelScope.launch {
+                repo.currentSpeedKmh.collect { speed ->
+                    _uiState.value = _uiState.value.copy(currentSpeedKmh = speed)
+                }
+            }
+
+            viewModelScope.launch {
+                repo.currentBearing.collect { bearing ->
+                    if (bearing != 0f) {
+                        _uiState.value = _uiState.value.copy(currentBearing = bearing)
+                    }
+                }
+            }
+        } else {
+            locationRepository?.startLocationUpdates()
+        }
+    }
+
+    private fun fetchOsrmTurnSteps(start: NavigationCoordinate, dest: NavigationCoordinate) {
         viewModelScope.launch {
+            val coords = "${start.longitude},${start.latitude};${dest.longitude},${dest.latitude}"
+            Log.d("MotoNav", "Fetching turn-by-turn maneuvers from OSRM: $coords")
+
             try {
-                val state = _uiState.value
-                val coords = "${state.currentLongitude},${state.currentLatitude};${state.destinationLongitude},${state.destinationLatitude}"
                 val response = OsrmRoutingApi.instance.calculateRoute(coords)
-
                 if (response.isSuccessful && response.body()?.routes?.isNotEmpty() == true) {
-                    val route = response.body()!!.routes!!.first()
-                    val distKm = (route.distance / 1000.0 * 10).toInt() / 10.0
-                    val durMins = (route.duration / 60.0).toInt()
+                    val primaryRoute = response.body()!!.routes!!.first()
 
-                    val firstStep = route.legs?.firstOrNull()?.steps?.getOrNull(1)
-                    val nextRoad = firstStep?.name?.ifBlank { "Next Street" } ?: "Main Road"
-                    val turnDist = firstStep?.distance?.toInt() ?: 350
-                    val instruction = "In $turnDist m, turn onto $nextRoad"
+                    // Parse route polyline from GeoJSON
+                    val rawCoords = primaryRoute.geometry?.coordinates ?: emptyList()
+                    val polyline = rawCoords.mapNotNull { pt ->
+                        if (pt.size >= 2) NavigationCoordinate(pt[1], pt[0]) else null
+                    }
+
+                    // Parse turn-by-turn steps
+                    val rawSteps = primaryRoute.legs?.firstOrNull()?.steps ?: emptyList()
+                    val turnSteps = rawSteps.mapNotNull { step ->
+                        val loc = step.maneuver?.location
+                        val lat = if (loc != null && loc.size >= 2) loc[1] else 0.0
+                        val lng = if (loc != null && loc.size >= 2) loc[0] else 0.0
+                        val road = step.name.orEmpty()
+                        val dist = step.distance.toInt()
+                        val mType = step.maneuver?.type.orEmpty()
+                        val mMod = step.maneuver?.modifier.orEmpty()
+                        val instruction = TurnInstructionFormatter.format(mType, mMod, road, dist)
+
+                        TurnStep(
+                            instruction = instruction,
+                            roadName = road.ifBlank { "Road" },
+                            distanceMeters = dist,
+                            maneuverType = mType,
+                            modifier = mMod,
+                            latitude = lat,
+                            longitude = lng
+                        )
+                    }
+
+                    val distKm = (primaryRoute.distance / 1000.0 * 10).toInt() / 10.0
+                    val durMins = Math.max(1, (primaryRoute.duration / 60.0).toInt())
+                    val eta = calculateEtaString(durMins)
+
+                    val first = turnSteps.firstOrNull()
+                    val second = turnSteps.getOrNull(1)
+                    val distText = formatDistanceText(first?.distanceMeters ?: 0)
 
                     _uiState.value = _uiState.value.copy(
+                        routePolyline = if (polyline.isNotEmpty()) polyline else _uiState.value.routePolyline,
+                        steps = turnSteps,
+                        currentStepIndex = 0,
+                        nextInstruction = first?.instruction ?: "Proceed on highlighted road",
+                        nextRoadName = first?.roadName ?: "",
+                        distanceToNextTurnMeters = first?.distanceMeters ?: 0,
+                        distanceToNextTurnText = distText,
+                        secondaryInstruction = second?.instruction.orEmpty(),
+                        currentManeuverType = first?.maneuverType ?: "straight",
+                        currentManeuverModifier = first?.modifier ?: "straight",
                         remainingDistanceKm = distKm,
                         remainingMinutes = durMins,
-                        nextInstruction = instruction,
-                        activeRoadName = nextRoad,
-                        distanceToNextTurn = "$turnDist m",
+                        etaString = eta,
                         isReRouting = false
                     )
 
-                    speakGuidance(instruction)
+                    first?.let {
+                        speakGuidance(it.instruction)
+                        hasAnnouncedCurrentStep = true
+                    }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Log.e("MotoNav", "Turn steps loading failed: ${e.message}")
+            }
         }
     }
 
-    override fun onLocationChanged(location: Location) {
-        if (!_uiState.value.isNavigating) return
+    private fun onLocationUpdate(coord: NavigationCoordinate) {
+        val state = _uiState.value
+        if (!state.isNavigating) return
 
-        val speedKmh = if (location.hasSpeed()) (location.speed * 3.6).toInt() else _uiState.value.currentSpeedKmh
-
-        val destLoc = Location("dest").apply {
-            latitude = _uiState.value.destinationLatitude
-            longitude = _uiState.value.destinationLongitude
+        val dest = state.destinationPosition
+        if (dest.latitude == 0.0 && dest.longitude == 0.0) {
+            val mapState = AppModule.provideMapViewModel().uiState.value
+            if (mapState.destinationPosition != null && mapState.destinationPosition.latitude != 0.0) {
+                startNavigation(
+                    start = coord,
+                    destination = mapState.destinationPosition,
+                    destName = mapState.destinationName,
+                    initialPolyline = mapState.routePolyline,
+                    initialDistanceKm = mapState.distanceKm,
+                    initialDurationMins = mapState.durationMins
+                )
+            }
+            return
         }
-        val distanceMeters = location.distanceTo(destLoc)
-        val remKm = (distanceMeters / 1000.0 * 10).toInt() / 10.0
 
-        // Off-route check (> 100 meters away from route line)
-        if (distanceMeters > 500 && !_uiState.value.isReRouting) {
-            _uiState.value = _uiState.value.copy(isReRouting = true, nextInstruction = "Recalculating route...")
-            speakGuidance("Route changed. Recalculating route...")
-            fetchRealOsrmRoute()
+        val steps = state.steps
+        val currentIdx = state.currentStepIndex
+
+        // Calculate distance to overall destination
+        val destDist = FloatArray(1)
+        Location.distanceBetween(coord.latitude, coord.longitude, dest.latitude, dest.longitude, destDist)
+        val remDistanceMeters = destDist[0]
+
+        // Check Arrival (< 35m from destination)
+        if (remDistanceMeters < 35f) {
+            _uiState.value = state.copy(
+                currentPosition = coord,
+                hasArrived = true,
+                nextInstruction = "You have arrived at ${state.destinationName.ifBlank { "your destination" }}!",
+                distanceToNextTurnText = "0 m",
+                remainingDistanceKm = 0.0,
+                remainingMinutes = 0
+            )
+            speakGuidance("You have arrived at your destination")
+            return
         }
 
-        // Hazard Warning Detection (within 300 meters)
-        val hazardAlert = if (distanceMeters in 100.0..400.0) "⚠️ Pothole reported 300 m ahead" else null
+        // Remaining trip distance & ETA
+        val remKm = (remDistanceMeters / 1000.0 * 10).toInt() / 10.0
+        val avgSpeedKmh = if (state.currentSpeedKmh > 10) state.currentSpeedKmh else 35
+        val remMinutes = Math.max(1, ((remKm / avgSpeedKmh) * 60).toInt())
+        val eta = calculateEtaString(remMinutes)
 
-        _uiState.value = _uiState.value.copy(
-            currentLatitude = location.latitude,
-            currentLongitude = location.longitude,
-            currentSpeedKmh = speedKmh,
+        // Progress along steps
+        var updatedStepIndex = currentIdx
+        var nextTurnDist = state.distanceToNextTurnMeters
+        var nextTurnText = state.distanceToNextTurnText
+        var nextInst = state.nextInstruction
+        var nextRoad = state.nextRoadName
+        var secondaryInst = state.secondaryInstruction
+        var mType = state.currentManeuverType
+        var mMod = state.currentManeuverModifier
+
+        if (steps.isNotEmpty() && currentIdx < steps.size) {
+            val step = steps[currentIdx]
+
+            // If maneuver has coordinates, calculate distance from current position to maneuver point
+            if (step.latitude != 0.0 && step.longitude != 0.0) {
+                val stepDist = FloatArray(1)
+                Location.distanceBetween(coord.latitude, coord.longitude, step.latitude, step.longitude, stepDist)
+                val distM = stepDist[0].toInt()
+
+                // If user is within 35 meters of this maneuver point, transition to next step
+                if (distM < 35 && currentIdx + 1 < steps.size) {
+                    updatedStepIndex = currentIdx + 1
+                    val nextStep = steps[updatedStepIndex]
+                    val secondNext = steps.getOrNull(updatedStepIndex + 1)
+
+                    nextInst = nextStep.instruction
+                    nextRoad = nextStep.roadName
+                    nextTurnDist = nextStep.distanceMeters
+                    nextTurnText = formatDistanceText(nextStep.distanceMeters)
+                    secondaryInst = secondNext?.instruction.orEmpty()
+                    mType = nextStep.maneuverType
+                    mMod = nextStep.modifier
+                    hasAnnouncedCurrentStep = false
+
+                    speakGuidance(nextStep.instruction)
+                } else {
+                    nextTurnDist = distM
+                    nextTurnText = formatDistanceText(distM)
+
+                    // Prompt when approaching turn (e.g. 200m)
+                    if (distM in 180..220 && !hasAnnouncedCurrentStep) {
+                        speakGuidance("In 200 meters, ${step.instruction}")
+                        hasAnnouncedCurrentStep = true
+                    }
+                }
+            }
+        }
+
+        _uiState.value = state.copy(
+            currentPosition = coord,
             remainingDistanceKm = remKm,
-            hazardAlertMessage = hazardAlert
+            remainingMinutes = remMinutes,
+            etaString = eta,
+            currentStepIndex = updatedStepIndex,
+            distanceToNextTurnMeters = nextTurnDist,
+            distanceToNextTurnText = nextTurnText,
+            nextInstruction = nextInst,
+            nextRoadName = nextRoad,
+            secondaryInstruction = secondaryInst,
+            currentManeuverType = mType,
+            currentManeuverModifier = mMod
         )
     }
 
-    private fun speakGuidance(text: String) {
+    private fun formatDistanceText(meters: Int): String {
+        return if (meters >= 1000) {
+            "%.1f km".format(meters / 1000.0)
+        } else {
+            "$meters m"
+        }
+    }
+
+    private fun calculateEtaString(minutesRemaining: Int): String {
+        val now = System.currentTimeMillis()
+        val arrivalTime = now + (minutesRemaining * 60 * 1000L)
+        return SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(arrivalTime))
+    }
+
+    fun speakGuidance(text: String) {
         if (text != lastSpokenInstruction && !_uiState.value.isMuted) {
             lastSpokenInstruction = text
             voiceManager?.speak(text)
         }
     }
 
-    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-    override fun onProviderEnabled(provider: String) {}
-    override fun onProviderDisabled(provider: String) {}
+    fun toggleCameraLock() {
+        _uiState.value = _uiState.value.copy(isCameraLocked = !_uiState.value.isCameraLocked)
+    }
+
+    fun setCameraLocked(locked: Boolean) {
+        _uiState.value = _uiState.value.copy(isCameraLocked = locked)
+    }
+
+    fun toggleNorthUp() {
+        _uiState.value = _uiState.value.copy(isNorthUp = !_uiState.value.isNorthUp)
+    }
 
     fun toggleMute() {
         val newMute = !_uiState.value.isMuted
@@ -151,10 +360,8 @@ class NavigationViewModel : ViewModel(), LocationListener {
 
     fun stopNavigation() {
         _uiState.value = _uiState.value.copy(isNavigating = false)
-        try {
-            locationManager?.removeUpdates(this)
-            voiceManager?.stop()
-        } catch (_: Exception) {}
+        locationRepository?.stopLocationUpdates()
+        voiceManager?.stop()
     }
 
     override fun onCleared() {

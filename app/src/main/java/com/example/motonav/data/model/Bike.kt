@@ -7,5 +7,6 @@ data class Bike(
     val year: Int? = null,
     val mileageKmpl: Double, // Fuel efficiency in km/l
     val fuelTankCapacityLitres: Double = 15.0,
+    val engineCc: Int = 350,
     val isDefault: Boolean = false
 )

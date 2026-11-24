@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -66,7 +66,7 @@ fun PermissionsScreen(navController: NavController) {
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "App Permissions",
+                    text = "Location Permission",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
@@ -76,7 +76,7 @@ fun PermissionsScreen(navController: NavController) {
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "MotoNav needs location access to map your rides and photo gallery permissions to share rider photos.",
+                    text = "MotoNav requires GPS location access to provide accurate road routing and current position on the map.",
                     fontSize = 15.sp,
                     color = TextSecondary,
                     textAlign = TextAlign.Center,
@@ -87,16 +87,8 @@ fun PermissionsScreen(navController: NavController) {
 
                 PermissionCard(
                     icon = Icons.Default.LocationOn,
-                    title = "Location Access",
-                    description = "Required for real-time turn-by-turn navigation, waypoint routing, and finding scenic places nearby."
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                PermissionCard(
-                    icon = Icons.Default.PhotoLibrary,
-                    title = "Photos & Media",
-                    description = "Optional for selecting and uploading photos to scenic viewpoints on the rider photo map."
+                    title = "GPS & Location Access",
+                    description = "Required for real-time turn-by-turn road navigation and centering the map on your position."
                 )
             }
 
@@ -109,7 +101,7 @@ fun PermissionsScreen(navController: NavController) {
                     colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(text = "Grant & Continue", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text(text = "Grant & Continue", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

@@ -6,6 +6,5 @@ data class Waypoint(
     val address: String = "",
     val latitude: Double,
     val longitude: Double,
-    val isStopover: Boolean = false,
-    val isScenicViewpoint: Boolean = false
+    val isStopover: Boolean = false
 )

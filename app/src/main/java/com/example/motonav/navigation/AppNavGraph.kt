@@ -34,6 +34,7 @@ import com.example.motonav.ui.screens.settings.SettingsScreen
 import com.example.motonav.ui.screens.splash.SplashScreen
 import com.example.motonav.ui.screens.weather.WeatherScreen
 import com.example.motonav.ui.screens.welcome.WelcomeScreen
+import com.example.motonav.ui.theme.MotoDarkBackground
 
 @Composable
 fun AppNavGraph(
@@ -50,8 +51,10 @@ fun AppNavGraph(
     val profileViewModel = AppModule.provideProfileViewModel()
     val weatherViewModel = AppModule.provideWeatherViewModel()
     val mapViewModel = AppModule.provideMapViewModel()
+    val aiCopilotViewModel = AppModule.provideAiCopilotViewModel()
 
     Scaffold(
+        containerColor = MotoDarkBackground,
         bottomBar = { BottomNavigationBar(navController = navController) }
     ) { innerPadding ->
         NavHost(
@@ -91,7 +94,11 @@ fun AppNavGraph(
 
             // 7. Home
             composable(Screen.Home.route) {
-                HomeScreen(navController = navController, viewModel = homeViewModel)
+                HomeScreen(
+                    navController = navController,
+                    viewModel = homeViewModel,
+                    weatherViewModel = weatherViewModel
+                )
             }
 
             // 8. Map
@@ -191,6 +198,14 @@ fun AppNavGraph(
             // 26. Settings
             composable(Screen.Settings.route) {
                 SettingsScreen(navController = navController)
+            }
+
+            // 27. AI Copilot
+            composable(Screen.AiCopilot.route) {
+                com.example.motonav.ui.screens.copilot.AiCopilotScreen(
+                    navController = navController,
+                    viewModel = aiCopilotViewModel
+                )
             }
         }
     }

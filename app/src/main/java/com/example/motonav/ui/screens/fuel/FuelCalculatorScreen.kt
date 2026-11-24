@@ -1,5 +1,6 @@
 package com.example.motonav.ui.screens.fuel
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,11 +19,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CurrencyRupee
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TwoWheeler
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -31,22 +35,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.CardBorderColor
 import com.example.motonav.ui.theme.ErrorRed
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.MotoSurfaceVariant
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.FuelViewModel
@@ -93,7 +102,9 @@ fun FuelCalculatorScreen(
                 .fillMaxWidth()
                 .clickable { navController.navigate(Screen.BikeGarage.route) },
             colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, CardBorderColor),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
@@ -175,6 +186,202 @@ fun FuelCalculatorScreen(
             shape = RoundedCornerShape(12.dp)
         )
 
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // SMART AI RANGE PREDICTOR & REAL-WORLD FACTORS CARD
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, CardBorderColor),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = MotoOrange,
+                            modifier = Modifier.padding(end = 6.dp)
+                        )
+                        Text(
+                            text = "SMART AI RANGE & PIT-STOP",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MotoOrange
+                        )
+                    }
+                    Text(
+                        text = state.aiEfficiencyRating,
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Current Fuel Tank Level Slider
+                val currentLiters = ((state.selectedBike?.fuelTankCapacityLitres ?: 15.0) * state.fuelTankPercent / 100f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(text = "Current Tank Level", fontSize = 12.sp, color = TextSecondary)
+                    Text(
+                        text = "${state.fuelTankPercent.toInt()}% (${"%.1f".format(currentLiters)} L)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MotoOrange
+                    )
+                }
+                Slider(
+                    value = state.fuelTankPercent,
+                    onValueChange = { viewModel.onFuelTankPercentChanged(it) },
+                    valueRange = 10f..100f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = MotoOrange,
+                        activeTrackColor = MotoOrange,
+                        inactiveTrackColor = MotoSurfaceVariant
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Cruising Speed Slider
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(text = "Planned Cruise Speed", fontSize = 12.sp, color = TextSecondary)
+                    Text(
+                        text = "${state.cruiseSpeedKmh.toInt()} km/h",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                }
+                Slider(
+                    value = state.cruiseSpeedKmh,
+                    onValueChange = { viewModel.onCruiseSpeedChanged(it) },
+                    valueRange = 40f..120f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = MotoOrange,
+                        activeTrackColor = MotoOrange,
+                        inactiveTrackColor = MotoSurfaceVariant
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Environmental & Bike Telemetry Badges
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        colors = CardDefaults.cardColors(containerColor = MotoSurfaceVariant),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, CardBorderColor)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Air, contentDescription = null, tint = MotoOrange, modifier = Modifier.padding(end = 4.dp).size(14.dp))
+                                Text("Live Wind", fontSize = 10.sp, color = TextSecondary)
+                            }
+                            Text("${state.liveHeadwindKmh.toInt()} km/h", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        colors = CardDefaults.cardColors(containerColor = MotoSurfaceVariant),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, CardBorderColor)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.TwoWheeler, contentDescription = null, tint = MotoOrange, modifier = Modifier.padding(end = 4.dp).size(14.dp))
+                                Text("Engine CC", fontSize = 10.sp, color = TextSecondary)
+                            }
+                            Text("${state.selectedBike?.engineCc ?: 350} cc", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        colors = CardDefaults.cardColors(containerColor = MotoSurfaceVariant),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, CardBorderColor)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Speed, contentDescription = null, tint = MotoOrange, modifier = Modifier.padding(end = 4.dp).size(14.dp))
+                                Text("Effective", fontSize = 10.sp, color = TextSecondary)
+                            }
+                            Text("${state.smartRange?.adjustedMileageKmpl ?: state.mileageInput} km/l", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MotoOrange)
+                        }
+                    }
+                }
+
+                state.smartRange?.let { smart ->
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(text = "Safe Reachable Range", fontSize = 11.sp, color = TextSecondary)
+                            Text(
+                                text = "${smart.predictedSafeRangeKm} km",
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MotoOrange
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(text = "Total Tank Max", fontSize = 11.sp, color = TextSecondary)
+                            Text(
+                                text = "${smart.maxTheoreticalRangeKm} km",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                        }
+                    }
+
+                    if (smart.requiresFuelStop) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, Color(0xFFFCA5A5))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Warning, contentDescription = null, tint = ErrorRed, modifier = Modifier.padding(end = 8.dp))
+                                Text(
+                                    text = "Trip exceeds safe fuel! Refuel by km ${smart.recommendedPitStopKm?.toInt() ?: "halfway"}",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF991B1B)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(28.dp))
 
         Button(
@@ -186,14 +393,14 @@ fun FuelCalculatorScreen(
                 .fillMaxWidth()
                 .height(54.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(14.dp)
         ) {
-            Icon(Icons.Default.LocalGasStation, contentDescription = null, tint = TextPrimary)
+            Icon(Icons.Default.LocalGasStation, contentDescription = null, tint = Color.White)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "Calculate Fuel Expense", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text(text = "Calculate Fuel Expense", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         Button(
             onClick = { navController.navigate(Screen.FuelStations.route) },
@@ -201,9 +408,10 @@ fun FuelCalculatorScreen(
                 .fillMaxWidth()
                 .height(50.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MotoCardBackground),
-            shape = RoundedCornerShape(12.dp)
+            border = BorderStroke(1.dp, CardBorderColor),
+            shape = RoundedCornerShape(14.dp)
         ) {
-            Text(text = "Find Fuel Stations Nearby", fontSize = 14.sp, color = TextPrimary)
+            Text(text = "Find Fuel Stations Nearby", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
         }
     }
 }

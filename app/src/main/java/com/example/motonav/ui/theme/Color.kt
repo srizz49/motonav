@@ -2,21 +2,22 @@ package com.example.motonav.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Premium Motorcycle Tech Dashboard Palette
-val MotoOrange = Color(0xFF6C3CEB)       // Primary Purple
-val MotoOrangeLight = Color(0xFF8B6FF7)  // Light Purple
-val MotoOrangeDark = Color(0xFF4B21B8)   // Dark Purple
+// Clean Modern Light Dashboard Palette
+val MotoOrange = Color(0xFF4F46E5)       // Electric Royal Indigo Accent
+val MotoOrangeLight = Color(0xFF6366F1)  // Vibrant Modern Accent
+val MotoOrangeDark = Color(0xFF3730A3)   // Deep Indigo Contrast
 
-val MotoDarkBackground = Color(0xFFF7F6FA)  // Clean Light Dashboard Background
-val MotoCardBackground = Color(0xFFFFFFFF)  // White Instrument Panel Card
-val MotoSurfaceVariant = Color(0xFFF1EDFF)  // Very Light Purple Container
+val MotoDarkBackground = Color(0xFFF8FAFC)  // Clean Modern Off-White Slate Background
+val MotoCardBackground = Color(0xFFFFFFFF)  // Pure White Dashboard Cards
+val MotoSurfaceVariant = Color(0xFFEEF2FF)  // Soft Indigo Tint Container
 
-val TextPrimary = Color(0xFF17131F)    // Dark Numerical / Heading Text
-val TextSecondary = Color(0xFF777181)  // Secondary Dashboard Subtitle
-val TextDisabled = Color(0xFFAAA5B5)   // Muted Instrument Text
+val TextPrimary = Color(0xFF0F172A)    // High-Contrast Deep Slate (900)
+val TextSecondary = Color(0xFF64748B)  // High-Readability Muted Slate (500)
+val TextDisabled = Color(0xFF94A3B8)   // Muted Slate (400)
 
-val ScenicGreen = Color(0xFF2E9D63)    // Gauge Green / Success
-val FastestBlue = Color(0xFF6C3CEB)    // Primary Tech Purple
-val CautionYellow = Color(0xFFFFB74D)  // Caution Alert
-val ErrorRed = Color(0xFFD93025)       // Hazard Red
-val BorderColor = Color(0xFFE3DDF2)    // Subtle Dashboard Panel Border
+val ScenicGreen = Color(0xFF10B981)    // Emerald Green / Success
+val FastestBlue = Color(0xFF4F46E5)    // Electric Indigo
+val CautionYellow = Color(0xFFF59E0B)  // Amber Warning
+val ErrorRed = Color(0xFFEF4444)       // Red 500 Hazard
+val BorderColor = Color(0xFFE2E8F0)    // Crisp Subtle Hairline Slate Border
+val CardBorderColor = Color(0xFFE2E8F0)// Clean Hairline Border for Modern Cards

@@ -36,21 +36,27 @@ object AppModule {
 
     val authRepository by lazy { AuthRepository(getDataStoreManager()) }
     val routeRepository by lazy { RouteRepository() }
+    val dataStoreManagerInstance get() = getDataStoreManager()
     val fuelRepository by lazy { FuelRepository(getDataStoreManager()) }
     val exploreRepository by lazy { ExploreRepository(getDataStoreManager()) }
     val ridesRepository by lazy { RidesRepository(getDataStoreManager()) }
     val profileRepository by lazy { ProfileRepository(getDataStoreManager()) }
     val weatherRepository by lazy { WeatherRepository() }
+    val weatherViewModel by lazy { WeatherViewModel(weatherRepository) }
     val mapViewModel by lazy { MapViewModel() }
+    val navigationViewModel by lazy { NavigationViewModel() }
+    val aiCopilotRepository by lazy { com.example.motonav.data.repository.AiCopilotRepository() }
+    val aiCopilotViewModel by lazy { com.example.motonav.viewmodel.AiCopilotViewModel(aiCopilotRepository, weatherRepository) }
 
     fun provideAuthViewModel(): AuthViewModel = AuthViewModel(authRepository)
     fun provideHomeViewModel(): HomeViewModel = HomeViewModel(routeRepository, exploreRepository)
     fun provideRouteViewModel(): RouteViewModel = RouteViewModel(routeRepository)
-    fun provideNavigationViewModel(): NavigationViewModel = NavigationViewModel()
-    fun provideFuelViewModel(): FuelViewModel = FuelViewModel(fuelRepository)
+    fun provideNavigationViewModel(): NavigationViewModel = navigationViewModel
+    fun provideFuelViewModel(): FuelViewModel = FuelViewModel(fuelRepository, routeRepository, weatherRepository)
     fun provideExploreViewModel(): ExploreViewModel = ExploreViewModel(exploreRepository)
     fun provideRidesViewModel(): RidesViewModel = RidesViewModel(ridesRepository)
     fun provideProfileViewModel(): ProfileViewModel = ProfileViewModel(profileRepository)
-    fun provideWeatherViewModel(): WeatherViewModel = WeatherViewModel(weatherRepository)
+    fun provideWeatherViewModel(): WeatherViewModel = weatherViewModel
     fun provideMapViewModel(): MapViewModel = mapViewModel
+    fun provideAiCopilotViewModel(): com.example.motonav.viewmodel.AiCopilotViewModel = aiCopilotViewModel
 }

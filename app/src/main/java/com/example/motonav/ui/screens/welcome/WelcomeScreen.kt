@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -78,7 +79,7 @@ fun WelcomeScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Discover thrilling motorcycle routes, track fuel costs, photo opportunities, and scenic passes designed for riders.",
+                    text = "Smart real-time motorcycle navigation, accurate fuel tracking, and garage management designed for riders.",
                     fontSize = 15.sp,
                     color = TextSecondary,
                     textAlign = TextAlign.Center,
@@ -98,7 +99,7 @@ fun WelcomeScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text(text = "Create Account", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text(text = "Create Account", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

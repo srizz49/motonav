@@ -35,7 +35,6 @@ import com.example.motonav.data.model.RouteType
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
 import com.example.motonav.ui.theme.MotoOrange
-import com.example.motonav.ui.theme.ScenicGreen
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.RidesViewModel
@@ -105,10 +104,10 @@ fun MyRidesScreen(
                         ) {
                             Text(text = ride.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                             Text(
-                                text = if (ride.routeType == RouteType.SCENIC) "Scenic" else "Fastest",
+                                text = if (ride.routeType == RouteType.FASTEST) "Fastest" else "Road",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = ScenicGreen
+                                color = MotoOrange
                             )
                         }
 

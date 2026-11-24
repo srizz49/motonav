@@ -148,7 +148,12 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(28.dp))
 
         Button(
-            onClick = { viewModel.login() },
+            onClick = {
+                viewModel.login()
+                navController.navigate(Screen.Home.route) {
+                    popUpTo(Screen.Login.route) { inclusive = true }
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp),

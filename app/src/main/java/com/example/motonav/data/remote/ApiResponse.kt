@@ -9,7 +9,7 @@ data class ApiResponse<T>(
 )
 
 data class RouteResponse(
-    val scenic: RouteInfo? = null,
+    val route: RouteInfo? = null,
     val fastest: RouteInfo? = null
 )
 

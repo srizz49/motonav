@@ -1,6 +1,5 @@
 package com.example.motonav
 
-import com.example.motonav.data.model.RouteType
 import com.example.motonav.data.repository.RouteRepository
 import com.example.motonav.viewmodel.RouteViewModel
 import org.junit.Assert.assertEquals
@@ -16,15 +15,6 @@ class RouteViewModelTest {
     fun setUp() {
         repository = RouteRepository()
         viewModel = RouteViewModel(repository)
-    }
-
-    @Test
-    fun testSelectRouteType_updatesState() {
-        viewModel.selectRouteType(RouteType.FASTEST)
-        assertEquals(RouteType.FASTEST, viewModel.uiState.value.selectedRouteType)
-
-        viewModel.selectRouteType(RouteType.SCENIC)
-        assertEquals(RouteType.SCENIC, viewModel.uiState.value.selectedRouteType)
     }
 
     @Test

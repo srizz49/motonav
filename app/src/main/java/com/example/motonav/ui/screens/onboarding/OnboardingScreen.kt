@@ -16,7 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,8 +53,8 @@ data class OnboardingItem(
 fun OnboardingScreen(navController: NavController) {
     val items = listOf(
         OnboardingItem(
-            title = "Scenic & Fastest Motorcycle Routes",
-            description = "Choose between twisty mountain passes with stunning viewpoints or direct highway routes.",
+            title = "Real Road Navigation",
+            description = "Get accurate real-time turn-by-turn road navigation powered by OpenStreetMap and OSRM.",
             icon = Icons.Default.Map
         ),
         OnboardingItem(
@@ -62,9 +63,9 @@ fun OnboardingScreen(navController: NavController) {
             icon = Icons.Default.LocalGasStation
         ),
         OnboardingItem(
-            title = "Photo Map & Rider Community",
-            description = "Snap photos along your route, link them to map locations, and share your adventures.",
-            icon = Icons.Default.PhotoCamera
+            title = "Motorcycle Garage & Logs",
+            description = "Track all your bikes, ride history, distances, and running costs in one dashboard.",
+            icon = Icons.Default.TwoWheeler
         )
     )
 
@@ -161,7 +162,7 @@ fun OnboardingScreen(navController: NavController) {
                     text = if (currentPage == items.size - 1) "Continue" else "Next",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = Color.White
                 )
             }
         }

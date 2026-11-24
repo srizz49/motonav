@@ -1,7 +1,10 @@
 package com.example.motonav
 
+import com.example.motonav.ai.PredictiveFuelAiModel
 import com.example.motonav.data.model.FuelEstimate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -50,5 +53,68 @@ class FuelCalculatorTest {
         )
 
         assertTrue(estimate.roundTripCostInr == estimate.oneWayCostInr * 2.0)
+    }
+
+    @Test
+    fun testSmartAiRangePrediction_computesSafeRangeAndDynamicMileage() {
+        val prediction = PredictiveFuelAiModel.predictSmartRange(
+            tripDistanceKm = 100.0,
+            baseMileageKmpl = 30.0,
+            tankCapacityLitres = 17.0,
+            fuelLevelFraction = 0.80, // 80% = 13.6L; usable = 12.1L
+            engineCc = 450,
+            petrolPriceInr = 102.50,
+            headwindKmh = 10.0,
+            avgSpeedKmh = 70.0,
+            elevationGainMeters = 100.0
+        )
+
+        assertTrue(prediction.predictedSafeRangeKm > 200.0)
+        assertTrue(prediction.adjustedMileageKmpl in 20.0..32.0)
+        assertFalse(prediction.requiresFuelStop)
+        assertTrue(prediction.fuelRequiredLitres > 0.0)
+        assertNotNull(prediction.aiRiderAdvice)
+    }
+
+    @Test
+    fun testSmartAiRangePrediction_headwindReducesSafeRange() {
+        val calmPrediction = PredictiveFuelAiModel.predictSmartRange(
+            tripDistanceKm = 150.0,
+            baseMileageKmpl = 35.0,
+            tankCapacityLitres = 15.0,
+            fuelLevelFraction = 1.0,
+            headwindKmh = 0.0,
+            avgSpeedKmh = 60.0
+        )
+
+        val stormyPrediction = PredictiveFuelAiModel.predictSmartRange(
+            tripDistanceKm = 150.0,
+            baseMileageKmpl = 35.0,
+            tankCapacityLitres = 15.0,
+            fuelLevelFraction = 1.0,
+            headwindKmh = 35.0, // High headwind
+            avgSpeedKmh = 60.0
+        )
+
+        assertTrue(stormyPrediction.predictedSafeRangeKm < calmPrediction.predictedSafeRangeKm)
+        assertTrue(stormyPrediction.headwindImpactPercent > calmPrediction.headwindImpactPercent)
+    }
+
+    @Test
+    fun testSmartAiRangePrediction_triggersPitStopWhenTripExceedsRange() {
+        // Small tank with low fuel on a long trip
+        val prediction = PredictiveFuelAiModel.predictSmartRange(
+            tripDistanceKm = 250.0,
+            baseMileageKmpl = 28.0,
+            tankCapacityLitres = 11.5,
+            fuelLevelFraction = 0.40, // 4.6L total, usable 3.1L -> ~80 km range
+            engineCc = 310,
+            petrolPriceInr = 102.50
+        )
+
+        assertTrue(prediction.requiresFuelStop)
+        assertNotNull(prediction.recommendedPitStopKm)
+        assertTrue(prediction.recommendedPitStopKm!! < prediction.predictedSafeRangeKm)
+        assertTrue(prediction.aiRiderAdvice.contains("Refuel Required", ignoreCase = true))
     }
 }

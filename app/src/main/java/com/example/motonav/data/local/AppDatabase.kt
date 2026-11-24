@@ -1,12 +1,9 @@
 package com.example.motonav.data.local
 
 import com.example.motonav.data.model.Bike
-import com.example.motonav.data.model.PhotoPost
 import com.example.motonav.data.model.RideHistory
-import com.example.motonav.data.model.RouteInfo
 import com.example.motonav.data.model.RouteType
 import com.example.motonav.data.model.ScenicPlace
-import com.example.motonav.data.model.Waypoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,9 +11,9 @@ import kotlinx.coroutines.flow.asStateFlow
 object AppDatabase {
 
     private val initialBikes = listOf(
-        Bike("bike_1", "Royal Enfield", "Himalayan 450", 2024, 30.0, 17.0, isDefault = true),
-        Bike("bike_2", "KTM", "390 Adventure", 2023, 28.5, 14.5, isDefault = false),
-        Bike("bike_3", "BMW", "G 310 GS", 2023, 32.0, 11.5, isDefault = false)
+        Bike("bike_1", "Royal Enfield", "Himalayan 450", 2024, 30.0, 17.0, engineCc = 452, isDefault = true),
+        Bike("bike_2", "KTM", "390 Adventure", 2023, 28.5, 14.5, engineCc = 373, isDefault = false),
+        Bike("bike_3", "BMW", "G 310 GS", 2023, 32.0, 11.5, engineCc = 313, isDefault = false)
     )
 
     private val initialScenicPlaces = listOf(
@@ -24,7 +21,7 @@ object AppDatabase {
             id = "place_1",
             name = "Western Ghats Twisty Loop",
             category = "Mountain Pass",
-            description = "Sweeping curves, hairpin turns, and dense fog during monsoons. Premier motorcycle destination.",
+            description = "Sweeping curves, hairpin turns. Premier motorcycle destination.",
             imageUrl = "https://picsum.photos/id/1018/800/400",
             rating = 4.9,
             reviewCount = 312,
@@ -37,7 +34,7 @@ object AppDatabase {
             id = "place_2",
             name = "Malshej Ghat Viewpoint",
             category = "Viewpoint",
-            description = "Waterfall cascading directly onto the mountain road. Epic photography spots.",
+            description = "Waterfall cascading onto the mountain road. Epic photography spots.",
             imageUrl = "https://picsum.photos/id/1015/800/400",
             rating = 4.8,
             reviewCount = 245,
@@ -74,31 +71,6 @@ object AppDatabase {
         )
     )
 
-    private val initialPhotoPosts = listOf(
-        PhotoPost(
-            id = "photo_1",
-            imageUri = "https://picsum.photos/id/1018/600/600",
-            caption = "Early morning mist over Western Ghats curves!",
-            locationName = "Western Ghats Loop",
-            latitude = 18.5204,
-            longitude = 73.8567,
-            tags = listOf("Himalayan450", "TwistyRoads", "MorningRide"),
-            timestamp = "2 days ago",
-            isUploadedRemote = true
-        ),
-        PhotoPost(
-            id = "photo_2",
-            imageUri = "https://picsum.photos/id/1015/600/600",
-            caption = "Chasing waterfalls at Malshej Pass.",
-            locationName = "Malshej Viewpoint",
-            latitude = 19.3400,
-            longitude = 73.7800,
-            tags = listOf("WaterfallRide", "AdventureBikes"),
-            timestamp = "1 week ago",
-            isUploadedRemote = true
-        )
-    )
-
     private val initialRides = listOf(
         RideHistory(
             id = "ride_1",
@@ -108,7 +80,7 @@ object AppDatabase {
             durationMinutes = 195,
             avgSpeedKmh = 43.8,
             fuelCostInr = 486.5,
-            routeType = RouteType.SCENIC,
+            routeType = RouteType.STANDARD,
             bikeModel = "Royal Enfield Himalayan 450"
         ),
         RideHistory(
@@ -129,9 +101,6 @@ object AppDatabase {
 
     private val _scenicPlaces = MutableStateFlow(initialScenicPlaces)
     val scenicPlaces: StateFlow<List<ScenicPlace>> = _scenicPlaces.asStateFlow()
-
-    private val _photoPosts = MutableStateFlow(initialPhotoPosts)
-    val photoPosts: StateFlow<List<PhotoPost>> = _photoPosts.asStateFlow()
 
     private val _rideHistory = MutableStateFlow(initialRides)
     val rideHistory: StateFlow<List<RideHistory>> = _rideHistory.asStateFlow()
@@ -164,16 +133,6 @@ object AppDatabase {
         _scenicPlaces.value = _scenicPlaces.value.map {
             if (it.id == placeId) it.copy(isSaved = !it.isSaved) else it
         }
-    }
-
-    fun setPhotoPosts(newList: List<PhotoPost>) {
-        _photoPosts.value = newList
-    }
-
-    fun addPhotoPost(post: PhotoPost) {
-        val updated = _photoPosts.value.filterNot { it.id == post.id }.toMutableList()
-        updated.add(0, post)
-        _photoPosts.value = updated
     }
 
     fun setRideHistory(newList: List<RideHistory>) {
