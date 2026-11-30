@@ -19,17 +19,9 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
-import java.util.concurrent.TimeUnit
-import kotlin.math.abs
 
 class LocationRepository(private val context: Context) {
 
@@ -48,9 +40,10 @@ class LocationRepository(private val context: Context) {
     private val _currentBearing = MutableStateFlow(0f)
     val currentBearing: StateFlow<Float> = _currentBearing.asStateFlow()
 
+    private val _hasGpsFix = MutableStateFlow(false)
+    val hasGpsFix: StateFlow<Boolean> = _hasGpsFix.asStateFlow()
+
     private var isTracking = false
-    private var hasHardwareGpsFix = false
-    private var hasNetworkIpFix = false
 
     private val fusedCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
@@ -70,7 +63,10 @@ class LocationRepository(private val context: Context) {
         override fun onProviderDisabled(provider: String) {}
     }
 
-    private fun hasLocationPermission(): Boolean {
+    /**
+     * Checks whether runtime location permissions (FINE or COARSE) are granted.
+     */
+    fun hasLocationPermission(): Boolean {
         val finePermission = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
@@ -82,52 +78,70 @@ class LocationRepository(private val context: Context) {
         return finePermission || coarsePermission
     }
 
-    fun isGpsEnabled(): Boolean {
-        return locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true ||
-                locationManager?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true
-    }
-
-    private fun updateFromLocation(location: Location) {
-        if (location.latitude != 0.0 || location.longitude != 0.0) {
-            // Check if this is the default Android Studio emulator mock location (Googleplex, Mountain View, CA: ~37.422, -122.084)
-            val isEmulatorDefault = abs(location.latitude - 37.422) < 0.05 && abs(location.longitude - (-122.084)) < 0.05
-            if (isEmulatorDefault && hasNetworkIpFix) {
-                Log.d("MotoNav", "Ignoring default emulator Mountain View mock in favor of actual live user location")
-                return
-            }
-
-            hasHardwareGpsFix = true
-            Log.d("MotoNav", "Real GPS fix: ${location.latitude}, ${location.longitude} (accuracy: ${location.accuracy}m, provider: ${location.provider})")
-            _currentLocation.value = NavigationCoordinate(location.latitude, location.longitude)
-            if (location.hasSpeed()) _currentSpeedKmh.value = (location.speed * 3.6).toInt()
-            if (location.hasBearing()) _currentBearing.value = location.bearing
+    /**
+     * Checks whether the device hardware Location/GPS services are enabled.
+     */
+    fun isLocationServicesEnabled(): Boolean {
+        return try {
+            val lm = locationManager ?: return false
+            val isGpsEnabled = lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            val isNetworkEnabled = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            isGpsEnabled || isNetworkEnabled
+        } catch (e: Exception) {
+            Log.e("MotoNav", "Error checking location services enabled: ${e.message}")
+            false
         }
     }
 
+    @Deprecated("Use isLocationServicesEnabled instead", ReplaceWith("isLocationServicesEnabled()"))
+    fun isGpsEnabled(): Boolean = isLocationServicesEnabled()
+
+    /**
+     * Central location processor for all Android location updates (Fused + Native).
+     * Dispatches genuine device coordinates, speed, and heading.
+     */
+    private fun updateFromLocation(location: Location) {
+        if (location.latitude != 0.0 || location.longitude != 0.0) {
+            _hasGpsFix.value = true
+            _currentLocation.value = NavigationCoordinate(location.latitude, location.longitude)
+            if (location.hasSpeed()) {
+                _currentSpeedKmh.value = (location.speed * 3.6).toInt()
+            }
+            if (location.hasBearing()) {
+                _currentBearing.value = location.bearing
+            }
+
+            Log.d(
+                "MotoNav Location Update",
+                "Lat: ${location.latitude}, Lng: ${location.longitude}, Accuracy: ${location.accuracy}m, Provider: ${location.provider}, Timestamp: ${location.time}"
+            )
+        }
+    }
+
+    /**
+     * Starts continuous location updates via FusedLocationProviderClient and native LocationManager.
+     */
     @SuppressLint("MissingPermission")
     fun startLocationUpdates() {
-        // Also fetch live network IP location in background as instant fallback for indoors/emulator
-        fetchIpLocationFallback()
-
         if (!hasLocationPermission()) {
-            Log.w("MotoNav", "Location permission not yet granted; using network location")
+            Log.w("MotoNav", "Location permission not granted. Cannot start location updates.")
             return
         }
 
-        // 1. Immediately inspect last known location across all providers (GPS, Network, Fused)
+        // 1. Immediately inspect last known location from all hardware providers
         checkAllLastKnownLocations()
 
-        // 2. Request fresh location immediately
+        // 2. Request a fresh high-accuracy location fix immediately
         requestFreshLocation()
 
         if (isTracking) return
         isTracking = true
 
-        // 3. Fused Location Provider updates
+        // 3. Setup high-accuracy fused location updates
         val locationRequest = LocationRequest.Builder(
             Priority.PRIORITY_HIGH_ACCURACY, 2000L
         ).setMinUpdateIntervalMillis(1000L)
-            .setMinUpdateDistanceMeters(2f)
+            .setMinUpdateDistanceMeters(1f)
             .build()
 
         try {
@@ -138,56 +152,16 @@ class LocationRepository(private val context: Context) {
             )
             Log.d("MotoNav", "FusedLocationProviderClient updates active")
         } catch (e: Exception) {
-            Log.e("MotoNav", "Fused location failed: ${e.message}")
+            Log.e("MotoNav", "Fused location updates registration failed: ${e.message}")
         }
 
-        // 4. Also register native LocationManager as robust real-time companion
+        // 4. Also register native LocationManager for robustness
         registerNativeLocationListeners()
     }
 
     /**
-     * Resolves the user's actual real-world physical location via network IP.
-     * Guarantees that whether running on a real phone or emulator, indoors or outdoors,
-     * the app immediately reflects the user's actual city rather than a fake or hardcoded location.
+     * Queries last known location across GPS, Network, Passive, and Fused providers.
      */
-    fun fetchIpLocationFallback(onFound: ((NavigationCoordinate) -> Unit)? = null) {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val client = OkHttpClient.Builder()
-                    .connectTimeout(4, TimeUnit.SECONDS)
-                    .readTimeout(4, TimeUnit.SECONDS)
-                    .build()
-                val request = Request.Builder()
-                    .url("http://ip-api.com/json")
-                    .build()
-                val response = client.newCall(request).execute()
-                if (response.isSuccessful) {
-                    val jsonStr = response.body?.string()
-                    if (!jsonStr.isNullOrBlank()) {
-                        val obj = JSONObject(jsonStr)
-                        if (obj.optString("status") == "success") {
-                            val lat = obj.optDouble("lat", 0.0)
-                            val lon = obj.optDouble("lon", 0.0)
-                            val city = obj.optString("city", "")
-                            if (lat != 0.0 && lon != 0.0) {
-                                hasNetworkIpFix = true
-                                // Apply if we haven't received high-accuracy GPS fix yet
-                                if (!hasHardwareGpsFix || _currentLocation.value.latitude == 0.0) {
-                                    Log.d("MotoNav", "Live user location from network IP: $city ($lat, $lon)")
-                                    val coord = NavigationCoordinate(lat, lon)
-                                    _currentLocation.value = coord
-                                    onFound?.invoke(coord)
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                Log.w("MotoNav", "IP location fallback: ${e.message}")
-            }
-        }
-    }
-
     @SuppressLint("MissingPermission")
     private fun checkAllLastKnownLocations() {
         if (!hasLocationPermission()) return
@@ -200,12 +174,14 @@ class LocationRepository(private val context: Context) {
                 )
                 var best: Location? = null
                 for (p in providers) {
-                    if (lm.isProviderEnabled(p)) {
-                        val loc = lm.getLastKnownLocation(p) ?: continue
-                        if (best == null || loc.time > best.time || loc.accuracy < best.accuracy) {
-                            best = loc
+                    try {
+                        if (lm.isProviderEnabled(p)) {
+                            val loc = lm.getLastKnownLocation(p) ?: continue
+                            if (best == null || loc.time > best.time || loc.accuracy < best.accuracy) {
+                                best = loc
+                            }
                         }
-                    }
+                    } catch (_: Exception) {}
                 }
                 best?.let { updateFromLocation(it) }
             }
@@ -214,16 +190,17 @@ class LocationRepository(private val context: Context) {
                 loc?.let { updateFromLocation(it) }
             }
         } catch (e: Exception) {
-            Log.e("MotoNav", "Error querying last known locations: ${e.message}")
+            Log.e("MotoNav", "Error checking last known locations: ${e.message}")
         }
     }
 
+    /**
+     * Obtains a fresh/high-accuracy location immediately from FusedLocationProviderClient.
+     */
     @SuppressLint("MissingPermission")
     fun requestFreshLocation(onLocationFound: ((NavigationCoordinate) -> Unit)? = null) {
         if (!hasLocationPermission()) {
-            fetchIpLocationFallback { coord ->
-                onLocationFound?.invoke(coord)
-            }
+            Log.w("MotoNav", "Cannot request fresh location without permission.")
             return
         }
 
@@ -233,9 +210,12 @@ class LocationRepository(private val context: Context) {
                 Priority.PRIORITY_HIGH_ACCURACY,
                 cancellationTokenSource.token
             ).addOnSuccessListener { loc ->
-                loc?.let {
-                    updateFromLocation(it)
-                    onLocationFound?.invoke(NavigationCoordinate(it.latitude, it.longitude))
+                if (loc != null) {
+                    updateFromLocation(loc)
+                    onLocationFound?.invoke(NavigationCoordinate(loc.latitude, loc.longitude))
+                } else {
+                    Log.d("MotoNav", "getCurrentLocation returned null, querying last known")
+                    checkAllLastKnownLocations()
                 }
             }.addOnFailureListener { e ->
                 Log.w("MotoNav", "Fused getCurrentLocation failed: ${e.message}")
@@ -247,6 +227,9 @@ class LocationRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Registers native LocationManager listeners as redundant fallback.
+     */
     @SuppressLint("MissingPermission")
     private fun registerNativeLocationListeners() {
         if (!hasLocationPermission() || locationManager == null) return
@@ -255,7 +238,7 @@ class LocationRepository(private val context: Context) {
                 locationManager.requestLocationUpdates(
                     LocationManager.GPS_PROVIDER,
                     2000L,
-                    2f,
+                    1f,
                     nativeListener,
                     Looper.getMainLooper()
                 )
@@ -264,7 +247,7 @@ class LocationRepository(private val context: Context) {
                 locationManager.requestLocationUpdates(
                     LocationManager.NETWORK_PROVIDER,
                     2000L,
-                    2f,
+                    1f,
                     nativeListener,
                     Looper.getMainLooper()
                 )
@@ -275,11 +258,15 @@ class LocationRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Unregisters location listeners to conserve battery when inactive.
+     */
     fun stopLocationUpdates() {
         try {
             fusedLocationClient.removeLocationUpdates(fusedCallback)
             locationManager?.removeUpdates(nativeListener)
             isTracking = false
+            Log.d("MotoNav", "Location updates stopped")
         } catch (e: Exception) {
             Log.e("MotoNav", "Failed to stop location updates: ${e.message}")
         }

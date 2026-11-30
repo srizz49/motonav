@@ -4,7 +4,7 @@
     <selectionStates>
       <SelectionState runConfigName="motonav">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-24T03:23:06.760039900Z">
+        <DropdownSelection timestamp="2026-11-25T08:36:49.347913900Z">
           <Target type="DEFAULT_BOOT">
             <handle>
               <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\SCAD LAB\.android\avd\Pixel_8.avd" />

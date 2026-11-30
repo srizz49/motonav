@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.MotoBlueAccent
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
 import com.example.motonav.ui.theme.MotoOrange
@@ -114,7 +115,24 @@ fun WelcomeScreen(
                     Text(text = "I Already Have an Account", fontSize = 16.sp, color = TextPrimary)
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Welcome.route) { inclusive = true }
+                        }
+                    }
+                ) {
+                    Text(
+                        text = "Enter Cockpit →",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MotoBlueAccent
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }

@@ -30,7 +30,8 @@ data class MapUiState(
     val durationMins: Int = 0,
     val isLoadingRoute: Boolean = false,
     val errorMessage: String? = null,
-    val isLocationPermissionGranted: Boolean = false
+    val isLocationPermissionGranted: Boolean = false,
+    val isLocationServicesEnabled: Boolean = true
 )
 
 class MapViewModel : ViewModel() {
@@ -41,39 +42,76 @@ class MapViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
+    fun checkLocationServices(context: Context): Boolean {
+        val repo = locationRepository ?: LocationRepository(context.applicationContext).also {
+            locationRepository = it
+        }
+        val isEnabled = repo.isLocationServicesEnabled()
+        _uiState.value = _uiState.value.copy(isLocationServicesEnabled = isEnabled)
+        return isEnabled
+    }
+
     fun initLocation(context: Context) {
-        if (locationRepository == null) {
-            val repo = LocationRepository(context.applicationContext)
-            locationRepository = repo
-            repo.startLocationUpdates()
+        val repo = locationRepository ?: LocationRepository(context.applicationContext).also {
+            locationRepository = it
+        }
 
-            viewModelScope.launch {
-                repo.currentLocation.collect { coord ->
-                    // Only accept real GPS coordinates
-                    if (coord.latitude != 0.0 && coord.longitude != 0.0) {
-                        val wasFirstFix = !_uiState.value.hasRealLocation
-                        _uiState.value = _uiState.value.copy(
-                            currentPosition = coord,
-                            hasRealLocation = true,
-                            isLocationPermissionGranted = true,
-                            errorMessage = null
-                        )
-                        Log.d("MotoNav", "MapViewModel received GPS location: ${coord.latitude}, ${coord.longitude}")
+        val hasPermission = repo.hasLocationPermission()
+        val isServicesEnabled = repo.isLocationServicesEnabled()
 
-                        // If user already picked a destination, recalculate route automatically with real GPS
-                        if (wasFirstFix && _uiState.value.destinationPosition != null && _uiState.value.routePolyline.isEmpty()) {
-                            calculateRoute()
-                        }
+        _uiState.value = _uiState.value.copy(
+            isLocationPermissionGranted = hasPermission,
+            isLocationServicesEnabled = isServicesEnabled
+        )
+
+        if (!hasPermission) {
+            _uiState.value = _uiState.value.copy(
+                errorMessage = "Location permission is required to show your current location."
+            )
+            return
+        }
+
+        if (!isServicesEnabled) {
+            _uiState.value = _uiState.value.copy(
+                errorMessage = "Location services are disabled. Enable location to use your current position."
+            )
+        }
+
+        repo.startLocationUpdates()
+
+        viewModelScope.launch {
+            repo.currentLocation.collect { coord ->
+                // Accept real GPS coordinates from device
+                if (coord.latitude != 0.0 || coord.longitude != 0.0) {
+                    val wasFirstFix = !_uiState.value.hasRealLocation
+                    _uiState.value = _uiState.value.copy(
+                        currentPosition = coord,
+                        hasRealLocation = true,
+                        isLocationPermissionGranted = true,
+                        isLocationServicesEnabled = true,
+                        errorMessage = if (_uiState.value.errorMessage?.contains("Location") == true) null else _uiState.value.errorMessage
+                    )
+                    Log.d("MotoNav", "MapViewModel real device GPS location: ${coord.latitude}, ${coord.longitude}")
+
+                    // If user already picked a destination, recalculate route automatically with real GPS
+                    if (wasFirstFix && _uiState.value.destinationPosition != null && _uiState.value.routePolyline.isEmpty()) {
+                        calculateRoute()
                     }
                 }
             }
-        } else {
-            locationRepository?.startLocationUpdates()
         }
     }
 
     fun refreshLocation() {
-        locationRepository?.requestFreshLocation()
+        locationRepository?.requestFreshLocation { coord ->
+            if (coord.latitude != 0.0 || coord.longitude != 0.0) {
+                _uiState.value = _uiState.value.copy(
+                    currentPosition = coord,
+                    hasRealLocation = true,
+                    isLocationPermissionGranted = true
+                )
+            }
+        }
     }
 
     fun updateCurrentLocationManually(latitude: Double, longitude: Double) {
@@ -100,6 +138,7 @@ class MapViewModel : ViewModel() {
     fun onLocationPermissionDenied() {
         _uiState.value = _uiState.value.copy(
             isLocationPermissionGranted = false,
+            hasRealLocation = false,
             errorMessage = "Location permission is required to show your current location and route from your position."
         )
     }
@@ -212,7 +251,7 @@ class MapViewModel : ViewModel() {
         val start = _uiState.value.currentPosition
         if (!_uiState.value.hasRealLocation || (start.latitude == 0.0 && start.longitude == 0.0)) {
             _uiState.value = _uiState.value.copy(
-                errorMessage = "Waiting for GPS location to calculate route..."
+                errorMessage = "Waiting for real device GPS location to calculate route..."
             )
             locationRepository?.requestFreshLocation()
             return

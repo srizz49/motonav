@@ -71,30 +71,7 @@ object AppDatabase {
         )
     )
 
-    private val initialRides = listOf(
-        RideHistory(
-            id = "ride_1",
-            title = "Sunday Western Ghats Explorer",
-            date = "Oct 24, 2024",
-            distanceKm = 142.5,
-            durationMinutes = 195,
-            avgSpeedKmh = 43.8,
-            fuelCostInr = 486.5,
-            routeType = RouteType.STANDARD,
-            bikeModel = "Royal Enfield Himalayan 450"
-        ),
-        RideHistory(
-            id = "ride_2",
-            title = "Coastal Highway Cruise",
-            date = "Oct 12, 2024",
-            distanceKm = 210.0,
-            durationMinutes = 260,
-            avgSpeedKmh = 48.4,
-            fuelCostInr = 717.5,
-            routeType = RouteType.FASTEST,
-            bikeModel = "Royal Enfield Himalayan 450"
-        )
-    )
+    private val initialRides = emptyList<RideHistory>()
 
     private val _bikes = MutableStateFlow(initialBikes)
     val bikes: StateFlow<List<Bike>> = _bikes.asStateFlow()
@@ -140,7 +117,9 @@ object AppDatabase {
     }
 
     fun addRideHistory(ride: RideHistory) {
-        val updated = _rideHistory.value.filterNot { it.id == ride.id }.toMutableList()
+        val updated = _rideHistory.value.filterNot { 
+            it.id == ride.id || (it.title == ride.title && it.date == ride.date && kotlin.math.abs(it.distanceKm - ride.distanceKm) < 0.1)
+        }.toMutableList()
         updated.add(0, ride)
         _rideHistory.value = updated
     }

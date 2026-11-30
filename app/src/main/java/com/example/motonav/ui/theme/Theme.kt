@@ -2,7 +2,7 @@ package com.example.motonav.ui.theme
 
 import android.app.Activity
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
@@ -10,21 +10,33 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val MotoLightColorScheme = lightColorScheme(
-    primary = MotoOrange,
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = MotoSurfaceVariant,
-    onPrimaryContainer = TextPrimary,
-    secondary = MotoOrangeLight,
-    onSecondary = Color(0xFFFFFFFF),
-    background = MotoDarkBackground,
-    onBackground = TextPrimary,
-    surface = MotoCardBackground,
-    onSurface = TextPrimary,
-    surfaceVariant = MotoSurfaceVariant,
-    onSurfaceVariant = TextSecondary,
+/**
+ * MotoNav Premium Dark Grey & Dark Blue Theme
+ * - Dominant canvas (60-75%): MotoDarkGrey (#121418)
+ * - Secondary surfaces (20-30%): MotoDarkBlue (#131F33, #1A2B47)
+ * - Typography: High-contrast Slate/White (#F1F5F9, #94A3B8)
+ * - Accents: MotoBlueAccent (#3B82F6)
+ */
+private val MotoDarkColorScheme = darkColorScheme(
+    primary = MotoBlueAccent,
+    onPrimary = Color.White,
+    primaryContainer = MotoDarkBlueSurface,
+    onPrimaryContainer = MotoTextPrimary,
+    secondary = MotoBlueLight,
+    onSecondary = Color.White,
+    secondaryContainer = MotoDarkBlueHighlight,
+    onSecondaryContainer = MotoTextPrimary,
+    tertiary = MotoDarkBlue,
+    onTertiary = MotoTextPrimary,
+    background = MotoDarkGrey,
+    onBackground = MotoTextPrimary,
+    surface = MotoDarkBlue,
+    onSurface = MotoTextPrimary,
+    surfaceVariant = MotoDarkBlueSurface,
+    onSurfaceVariant = MotoTextSecondary,
+    outline = MotoBorder,
     error = ErrorRed,
-    onError = Color(0xFFFFFFFF)
+    onError = Color.White
 )
 
 @Composable
@@ -35,15 +47,16 @@ fun MotonavTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = MotoDarkBackground.toArgb()
-            window.navigationBarColor = MotoCardBackground.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
-            WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = true
+            window.statusBarColor = MotoDarkGrey.toArgb()
+            window.navigationBarColor = MotoDarkGrey.toArgb()
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.isAppearanceLightStatusBars = false
+            insetsController.isAppearanceLightNavigationBars = false
         }
     }
 
     MaterialTheme(
-        colorScheme = MotoLightColorScheme,
+        colorScheme = MotoDarkColorScheme,
         typography = Typography,
         content = content
     )

@@ -26,10 +26,14 @@ data class AiCopilotUiState(
     val quickPrompts: List<QuickPrompt> = listOf(
         QuickPrompt("🌦️", "Weather Safety", "Is it safe to ride in today's weather?"),
         QuickPrompt("🛞", "Tire Pressure", "What should my motorcycle tire pressure be?"),
+        QuickPrompt("🛠️", "Overheating", "Why is my motorcycle engine overheating?"),
+        QuickPrompt("🏍️", "Countersteering", "Explain how countersteering works in detail"),
         QuickPrompt("⛽", "Fuel Tips", "How to maximize fuel mileage on highway?"),
-        QuickPrompt("🏍️", "Pre-Ride Check", "Give me a quick pre-ride safety checklist"),
+        QuickPrompt("🎒", "Tour Packing", "What should I pack for a long mountain motorcycle trip?"),
+        QuickPrompt("📋", "Pre-Ride Check", "Give me a complete pre-ride safety checklist"),
         QuickPrompt("🛑", "Wet Braking", "Best technique for braking in wet conditions?"),
-        QuickPrompt("🔧", "Chain Care", "How often should I clean and lube my bike chain?")
+        QuickPrompt("🔧", "Chain Care", "How often should I clean and lube my bike chain?"),
+        QuickPrompt("😂", "Tell a Joke", "Tell me a funny motorcycle joke")
     )
 )
 

@@ -77,9 +77,9 @@ import com.example.motonav.config.MapConfig
 import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.ErrorRed
+import com.example.motonav.ui.theme.MotoBlueAccent
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
-import com.example.motonav.ui.theme.MotoOrange
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.NavigationViewModel
@@ -379,7 +379,7 @@ fun ActiveNavigationScreen(
                     Icon(
                         imageVector = Icons.Default.Explore,
                         contentDescription = "Compass",
-                        tint = if (state.isNorthUp) TextSecondary else MotoOrange,
+                        tint = if (state.isNorthUp) TextSecondary else MotoBlueAccent,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -412,7 +412,7 @@ fun ActiveNavigationScreen(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(MotoOrange, shape = CircleShape)
+                        .background(MotoBlueAccent, shape = CircleShape)
                         .clip(CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
@@ -456,7 +456,7 @@ fun ActiveNavigationScreen(
                         text = "KM/H",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MotoOrange
+                        color = MotoBlueAccent
                     )
                 }
             }
@@ -485,7 +485,7 @@ fun ActiveNavigationScreen(
                             text = "${state.remainingMinutes} min",
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MotoOrange
+                            color = MotoBlueAccent
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -578,7 +578,7 @@ fun ActiveNavigationScreen(
                                 Icon(
                                     imageVector = getManeuverIcon(step.modifier, step.maneuverType),
                                     contentDescription = null,
-                                    tint = if (isCurrent) Color.White else MotoOrange,
+                                    tint = if (isCurrent) Color.White else MotoBlueAccent,
                                     modifier = Modifier.size(24.dp)
                                 )
                                 Spacer(modifier = Modifier.width(14.dp))

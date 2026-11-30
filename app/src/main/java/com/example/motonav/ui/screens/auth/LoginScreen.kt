@@ -150,9 +150,6 @@ fun LoginScreen(
         Button(
             onClick = {
                 viewModel.login()
-                navController.navigate(Screen.Home.route) {
-                    popUpTo(Screen.Login.route) { inclusive = true }
-                }
             },
             modifier = Modifier
                 .fillMaxWidth()

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,7 @@ import com.example.motonav.ui.theme.CardBorderColor
 import com.example.motonav.ui.theme.ErrorRed
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.MotoDarkBlueSurface
 import com.example.motonav.ui.theme.MotoOrange
 import com.example.motonav.ui.theme.MotoSurfaceVariant
 import com.example.motonav.ui.theme.TextPrimary
@@ -248,9 +250,9 @@ fun FuelCostResultsScreen(
                     if (smart.requiresFuelStop) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                            colors = CardDefaults.cardColors(containerColor = MotoDarkBlueSurface),
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, Color(0xFFFCA5A5))
+                            border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.5f))
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -267,7 +269,7 @@ fun FuelCostResultsScreen(
                                     text = "Plan fuel stop around km ${smart.recommendedPitStopKm?.toInt()} before entering reserve buffer.",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF991B1B)
+                                    color = ErrorRed
                                 )
                             }
                         }

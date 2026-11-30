@@ -1,12 +1,14 @@
 package com.example.motonav.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AltRoute
 import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -18,11 +20,12 @@ sealed class Screen(val route: String, val title: String = "", val icon: ImageVe
     object Login : Screen("login")
     object Permissions : Screen("permissions")
 
-    // Bottom bar screens matching reference UI
+    // Dedicated high-performance rider navigation tabs
     object Home : Screen("home", "Home", Icons.Default.Home)
-    object Explore : Screen("explore", "Search", Icons.Default.Search)
-    object MyRides : Screen("my_rides", "Riders", Icons.Default.Groups)
-    object Map : Screen("map", "Navigate", Icons.Default.Navigation)
+    object Map : Screen("map", "Map", Icons.Default.Map)
+    object Explore : Screen("explore", "Routes", Icons.Default.AltRoute)
+    object Settings : Screen("settings", "Settings", Icons.Default.Settings)
+    object FuelCalculator : Screen("fuel_calculator", "Fuel AI", Icons.Default.LocalGasStation)
     object RiderProfile : Screen("rider_profile", "Profile", Icons.Default.Person)
 
     // Maps & Routes
@@ -39,22 +42,20 @@ sealed class Screen(val route: String, val title: String = "", val icon: ImageVe
 
     // Fuel, Bike & Weather
     object FuelStations : Screen("fuel_stations")
-    object FuelCalculator : Screen("fuel_calculator")
     object FuelCostResults : Screen("fuel_cost_results")
     object BikeGarage : Screen("bike_garage")
     object Weather : Screen("weather")
+    object MyRides : Screen("my_rides")
 
     object SavedPlaces : Screen("saved_places")
-    object Settings : Screen("settings")
     object AiCopilot : Screen("ai_copilot")
 
     companion object {
         val bottomNavItems = listOf(
             Home,
-            Explore,
-            MyRides,
             Map,
-            RiderProfile
+            Explore,
+            Settings
         )
     }
 }

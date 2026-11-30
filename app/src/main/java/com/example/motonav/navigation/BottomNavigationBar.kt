@@ -1,5 +1,7 @@
 package com.example.motonav.navigation
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,7 +35,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 
 @Composable
-fun BottomNavigationBar(navController: NavController) {
+fun BottomNavigationBar(navController: NavController, modifier: Modifier = Modifier) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -49,8 +51,11 @@ fun BottomNavigationBar(navController: NavController) {
 
     if (currentRoute in hideOnRoutes) return
 
+    val activeCyan = Color(0xFF38BDF8)
+    val inactiveSlate = Color(0xFF64748B)
+
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -59,21 +64,27 @@ fun BottomNavigationBar(navController: NavController) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .shadow(12.dp, RoundedCornerShape(32.dp)),
+                .height(62.dp)
+                .shadow(20.dp, RoundedCornerShape(32.dp)),
             shape = RoundedCornerShape(32.dp),
-            color = Color(0xFF18181B) // Obsidian dark floating bar
+            color = Color(0xF5080E1A),
+            border = BorderStroke(1.dp, Color(0xFF1B2E4A))
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Screen.bottomNavItems.forEach { item ->
                     val isSelected = currentRoute == item.route
                     val interactionSource = remember { MutableInteractionSource() }
+
+                    val iconTint by animateColorAsState(
+                        targetValue = if (isSelected) activeCyan else inactiveSlate,
+                        label = "iconTint"
+                    )
 
                     Column(
                         modifier = Modifier
@@ -101,48 +112,29 @@ fun BottomNavigationBar(navController: NavController) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        if (isSelected) {
-                            Box(
-                                modifier = Modifier
-                                    .width(46.dp)
-                                    .height(26.dp)
-                                    .clip(RoundedCornerShape(13.dp))
-                                    .background(Color.White),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                item.icon?.let { iconVector ->
-                                    Icon(
-                                        imageVector = iconVector,
-                                        contentDescription = item.title,
-                                        tint = Color(0xFF18181B),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = item.title,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        } else {
-                            item.icon?.let { iconVector ->
-                                Icon(
-                                    imageVector = iconVector,
-                                    contentDescription = item.title,
-                                    tint = Color(0xFF9CA3AF),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = item.title,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Normal,
-                                color = Color(0xFF9CA3AF)
+                        item.icon?.let { iconVector ->
+                            Icon(
+                                imageVector = iconVector,
+                                contentDescription = item.title,
+                                tint = iconTint,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = item.title,
+                            fontSize = 10.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) activeCyan else inactiveSlate
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .height(2.5.dp)
+                                .clip(RoundedCornerShape(1.dp))
+                                .background(if (isSelected) activeCyan else Color.Transparent)
+                        )
                     }
                 }
             }

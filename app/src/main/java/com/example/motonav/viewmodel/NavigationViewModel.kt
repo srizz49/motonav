@@ -41,6 +41,7 @@ data class NavigationUiState(
     val currentManeuverModifier: String = "straight",
     val remainingDistanceKm: Double = 0.0,
     val remainingMinutes: Int = 0,
+    val tripDistanceTraveledKm: Double = 0.0,
     val etaString: String = "",
     val isMuted: Boolean = false,
     val hasArrived: Boolean = false,
@@ -57,6 +58,13 @@ class NavigationViewModel : ViewModel() {
     private var lastSpokenInstruction: String = ""
     private var hasAnnouncedCurrentStep = false
 
+    // Real-Time Trip Distance Odometer & Persistence
+    private var lastTrackedCoord: NavigationCoordinate? = null
+    private var accumulatedTraveledMeters: Double = 0.0
+    private var tripStartTimeMillis: Long = 0L
+    private var initialPlannedDistanceKm: Double = 0.0
+    private var hasSavedCurrentRide: Boolean = false
+
     fun startNavigation(
         start: NavigationCoordinate,
         destination: NavigationCoordinate,
@@ -66,6 +74,12 @@ class NavigationViewModel : ViewModel() {
         initialDurationMins: Int
     ) {
         val eta = calculateEtaString(initialDurationMins)
+        tripStartTimeMillis = System.currentTimeMillis()
+        accumulatedTraveledMeters = 0.0
+        initialPlannedDistanceKm = initialDistanceKm
+        lastTrackedCoord = start
+        hasSavedCurrentRide = false
+
         _uiState.value = NavigationUiState(
             isNavigating = true,
             isCameraLocked = true,
@@ -75,6 +89,7 @@ class NavigationViewModel : ViewModel() {
             routePolyline = initialPolyline,
             remainingDistanceKm = initialDistanceKm,
             remainingMinutes = initialDurationMins,
+            tripDistanceTraveledKm = 0.0,
             etaString = eta
         )
 
@@ -230,6 +245,21 @@ class NavigationViewModel : ViewModel() {
         val steps = state.steps
         val currentIdx = state.currentStepIndex
 
+        // Real-Time Odometer: accumulate actual distance traveled between GPS fixes
+        val last = lastTrackedCoord
+        if (last != null && (last.latitude != 0.0 || last.longitude != 0.0)) {
+            val deltaDist = FloatArray(1)
+            Location.distanceBetween(last.latitude, last.longitude, coord.latitude, coord.longitude, deltaDist)
+            val deltaMeters = deltaDist[0]
+            if (deltaMeters in 2.0..800.0) {
+                accumulatedTraveledMeters += deltaMeters
+                lastTrackedCoord = coord
+            }
+        } else {
+            lastTrackedCoord = coord
+        }
+        val traveledKm = Math.round((accumulatedTraveledMeters / 1000.0) * 10) / 10.0
+
         // Calculate distance to overall destination
         val destDist = FloatArray(1)
         Location.distanceBetween(coord.latitude, coord.longitude, dest.latitude, dest.longitude, destDist)
@@ -243,9 +273,11 @@ class NavigationViewModel : ViewModel() {
                 nextInstruction = "You have arrived at ${state.destinationName.ifBlank { "your destination" }}!",
                 distanceToNextTurnText = "0 m",
                 remainingDistanceKm = 0.0,
-                remainingMinutes = 0
+                remainingMinutes = 0,
+                tripDistanceTraveledKm = if (traveledKm > 0.05) traveledKm else initialPlannedDistanceKm
             )
             speakGuidance("You have arrived at your destination")
+            saveRideRecord()
             return
         }
 
@@ -307,6 +339,7 @@ class NavigationViewModel : ViewModel() {
             currentPosition = coord,
             remainingDistanceKm = remKm,
             remainingMinutes = remMinutes,
+            tripDistanceTraveledKm = traveledKm,
             etaString = eta,
             currentStepIndex = updatedStepIndex,
             distanceToNextTurnMeters = nextTurnDist,
@@ -358,10 +391,51 @@ class NavigationViewModel : ViewModel() {
         voiceManager?.isMuted = newMute
     }
 
-    fun stopNavigation() {
+    fun stopNavigation(saveTrip: Boolean = true) {
+        if (saveTrip) {
+            saveRideRecord()
+        }
         _uiState.value = _uiState.value.copy(isNavigating = false)
         locationRepository?.stopLocationUpdates()
         voiceManager?.stop()
+    }
+
+    fun saveRideRecord() {
+        if (hasSavedCurrentRide) return
+        val state = _uiState.value
+        val destName = state.destinationName.ifBlank { "Destination" }
+        val cleanTitle = "Ride to ${destName.split(",").first().trim()}"
+
+        // Use real GPS odometer distance if traveled, otherwise if arrived use planned distance
+        val finalDist = if (accumulatedTraveledMeters >= 50.0) {
+            Math.round((accumulatedTraveledMeters / 1000.0) * 10) / 10.0
+        } else if (state.hasArrived) {
+            initialPlannedDistanceKm
+        } else {
+            val progress = initialPlannedDistanceKm - state.remainingDistanceKm
+            if (progress > 0.05) Math.round(progress * 10) / 10.0 else 0.0
+        }
+
+        if (finalDist > 0.05) {
+            hasSavedCurrentRide = true
+            val durationMins = Math.max(1, ((System.currentTimeMillis() - tripStartTimeMillis) / 60000).toInt())
+            val defaultBike = com.example.motonav.data.local.AppDatabase.bikes.value.firstOrNull { it.isDefault }
+            val bikeModelStr = if (defaultBike != null) "${defaultBike.make} ${defaultBike.model}" else "Motorcycle"
+            val fuelCost = Math.round((finalDist / 35.0 * 102.5) * 10) / 10.0
+
+            viewModelScope.launch {
+                try {
+                    AppModule.ridesRepository.saveCompletedRide(
+                        title = cleanTitle,
+                        distanceKm = finalDist,
+                        durationMinutes = durationMins,
+                        fuelCostInr = fuelCost,
+                        routeType = com.example.motonav.data.model.RouteType.STANDARD,
+                        bikeModel = bikeModelStr
+                    )
+                } catch (_: Exception) {}
+            }
+        }
     }
 
     override fun onCleared() {

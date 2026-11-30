@@ -1,8 +1,10 @@
 package com.example.motonav.navigation
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -53,14 +55,15 @@ fun AppNavGraph(
     val mapViewModel = AppModule.provideMapViewModel()
     val aiCopilotViewModel = AppModule.provideAiCopilotViewModel()
 
-    Scaffold(
-        containerColor = MotoDarkBackground,
-        bottomBar = { BottomNavigationBar(navController = navController) }
-    ) { innerPadding ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MotoDarkBackground)
+    ) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.fillMaxSize()
         ) {
             // 1. Splash
             composable(Screen.Splash.route) {
@@ -208,5 +211,10 @@ fun AppNavGraph(
                 )
             }
         }
+
+        BottomNavigationBar(
+            navController = navController,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }

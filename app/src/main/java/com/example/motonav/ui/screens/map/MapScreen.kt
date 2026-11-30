@@ -1,14 +1,18 @@
 package com.example.motonav.ui.screens.map
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint
+import android.net.Uri
+import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,11 +38,13 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -72,11 +78,13 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.example.motonav.config.MapConfig
 import com.example.motonav.navigation.Screen
-import com.example.motonav.ui.theme.CardBorderColor
+import com.example.motonav.ui.theme.CautionYellow
 import com.example.motonav.ui.theme.ErrorRed
+import com.example.motonav.ui.theme.MotoBlueAccent
+import com.example.motonav.ui.theme.MotoBorder
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
-import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.MotoDarkBlueSurface
 import com.example.motonav.ui.theme.MotoSurfaceVariant
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
@@ -87,7 +95,6 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
-import kotlin.math.abs
 
 @Composable
 fun MapScreen(
@@ -126,7 +133,7 @@ fun MapScreen(
         }
     }
 
-    // Check & request location permission on launch
+    // Check & request location permission and services on launch
     LaunchedEffect(Unit) {
         val fineGranted = ContextCompat.checkSelfPermission(
             context,
@@ -136,6 +143,8 @@ fun MapScreen(
             context,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
+
+        mapViewModel.checkLocationServices(context)
 
         if (fineGranted || coarseGranted) {
             mapViewModel.initLocation(context)
@@ -149,17 +158,17 @@ fun MapScreen(
         }
     }
 
-    // Automatically center map on user's real location as soon as MapView and GPS fix are ready
+    // Automatically center map on user's real location once first GPS fix arrives
     LaunchedEffect(state.hasRealLocation, state.currentPosition, mapViewInstance) {
         val map = mapViewInstance
         if (map != null && state.hasRealLocation && !hasCenteredOnUserLocation) {
             if (state.currentPosition.latitude != 0.0 || state.currentPosition.longitude != 0.0) {
                 hasCenteredOnUserLocation = true
-                map.controller.setCenter(
+                map.controller.animateTo(
                     GeoPoint(state.currentPosition.latitude, state.currentPosition.longitude)
                 )
                 map.controller.setZoom(MapConfig.DEFAULT_NAVIGATION_ZOOM)
-                Log.d("MotoNav", "Map centered on user GPS fix: ${state.currentPosition.latitude}, ${state.currentPosition.longitude}")
+                Log.d("MotoNav", "Map centered on user real GPS: ${state.currentPosition.latitude}, ${state.currentPosition.longitude}")
             }
         }
     }
@@ -185,7 +194,7 @@ fun MapScreen(
                     setMultiTouchControls(true)
                     isTilesScaledToDpi = true
 
-                    // Initial camera center
+                    // Initial camera center: center on device position if already resolved
                     if (state.hasRealLocation && (state.currentPosition.latitude != 0.0 || state.currentPosition.longitude != 0.0)) {
                         controller.setCenter(
                             GeoPoint(state.currentPosition.latitude, state.currentPosition.longitude)
@@ -193,8 +202,7 @@ fun MapScreen(
                         controller.setZoom(MapConfig.DEFAULT_NAVIGATION_ZOOM)
                         hasCenteredOnUserLocation = true
                     } else {
-                        // Regional overview before GPS arrives
-                        controller.setCenter(GeoPoint(20.5937, 78.9629))
+                        // Overview zoom until real GPS fix arrives
                         controller.setZoom(MapConfig.DEFAULT_OVERVIEW_ZOOM)
                     }
 
@@ -215,7 +223,7 @@ fun MapScreen(
                     val points = state.routePolyline.map { GeoPoint(it.latitude, it.longitude) }
                     val routeLine = Polyline(map).apply {
                         setPoints(points)
-                        outlinePaint.color = AndroidColor.rgb(255, 106, 0) // MotoOrange
+                        outlinePaint.color = AndroidColor.rgb(59, 130, 246) // MotoBlueAccent
                         outlinePaint.strokeWidth = 14f
                         outlinePaint.strokeCap = Paint.Cap.ROUND
                         outlinePaint.strokeJoin = Paint.Join.ROUND
@@ -236,7 +244,7 @@ fun MapScreen(
                     }
                 }
 
-                // 2. Current Location Marker (Only when real GPS location is available)
+                // 2. Current Location Marker (Only when real device GPS location is available)
                 if (state.hasRealLocation && (state.currentPosition.latitude != 0.0 || state.currentPosition.longitude != 0.0)) {
                     val userMarker = Marker(map).apply {
                         position = GeoPoint(state.currentPosition.latitude, state.currentPosition.longitude)
@@ -272,7 +280,7 @@ fun MapScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Home Button: returns cleanly to Home Screen and updates bottom navigation
+                // Home Button: returns cleanly to Home Screen
                 Box(
                     modifier = Modifier
                         .size(44.dp)
@@ -290,7 +298,7 @@ fun MapScreen(
                     Icon(
                         Icons.Default.Home,
                         contentDescription = "Return Home",
-                        tint = MotoOrange,
+                        tint = MotoBlueAccent,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -300,8 +308,9 @@ fun MapScreen(
                 // Search Input Field
                 Card(
                     modifier = Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = MotoCardBackground.copy(alpha = 0.96f)),
-                    shape = RoundedCornerShape(16.dp)
+                    colors = CardDefaults.cardColors(containerColor = MotoCardBackground.copy(alpha = 0.95f)),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MotoBorder)
                 ) {
                     OutlinedTextField(
                         value = state.searchQuery,
@@ -309,12 +318,12 @@ fun MapScreen(
                         placeholder = { Text("Search destination...", color = TextSecondary, fontSize = 14.sp) },
                         leadingIcon = {
                             IconButton(onClick = { triggerSearch() }) {
-                                Icon(Icons.Default.Search, contentDescription = "Search", tint = MotoOrange, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Search, contentDescription = "Search", tint = MotoBlueAccent, modifier = Modifier.size(20.dp))
                             }
                         },
                         trailingIcon = {
                             if (state.isSearching) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MotoOrange, strokeWidth = 2.dp)
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MotoBlueAccent, strokeWidth = 2.dp)
                             } else if (state.searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { mapViewModel.clearDestination() }) {
                                     Icon(Icons.Default.Clear, contentDescription = "Clear", tint = TextSecondary, modifier = Modifier.size(18.dp))
@@ -336,22 +345,128 @@ fun MapScreen(
                 }
             }
 
-            // GPS Status Badge
+            // Real GPS Status Badge
             if (state.hasRealLocation) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier
-                        .background(MotoCardBackground.copy(alpha = 0.90f), shape = RoundedCornerShape(20.dp))
+                        .background(MotoCardBackground.copy(alpha = 0.92f), shape = RoundedCornerShape(20.dp))
+                        .border(1.dp, MotoBorder, RoundedCornerShape(20.dp))
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = MotoBlueAccent, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "GPS: %.4f, %.4f".format(state.currentPosition.latitude, state.currentPosition.longitude),
                         fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
                         color = TextPrimary
                     )
+                }
+            }
+
+            // Location Services Disabled Banner
+            if (!state.isLocationServicesEnabled) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, CautionYellow.copy(alpha = 0.6f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.LocationOff, contentDescription = null, tint = CautionYellow, modifier = Modifier.size(22.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Location Services Disabled",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Enable location services on your device to use your current position.",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                try {
+                                    context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                                } catch (e: Exception) {
+                                    Log.e("MotoNav", "Cannot open location settings: ${e.message}")
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = MotoBlueAccent),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Enable", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                    }
+                }
+            }
+
+            // Location Permission Denied Banner
+            if (!state.isLocationPermissionGranted) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.6f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.LocationOff, contentDescription = null, tint = ErrorRed, modifier = Modifier.size(22.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Location Permission Required",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "MotoNav requires location permission to show your current position.",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                    data = Uri.fromParts("package", context.packageName, null)
+                                }
+                                try {
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                    permissionLauncher.launch(
+                                        arrayOf(
+                                            Manifest.permission.ACCESS_FINE_LOCATION,
+                                            Manifest.permission.ACCESS_COARSE_LOCATION
+                                        )
+                                    )
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = MotoBlueAccent),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Settings", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                    }
                 }
             }
 
@@ -361,7 +476,8 @@ fun MapScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MotoBorder)
                 ) {
                     LazyColumn(modifier = Modifier.height(210.dp)) {
                         items(state.searchResults) { item ->
@@ -375,7 +491,7 @@ fun MapScreen(
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.LocationOn, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.LocationOn, contentDescription = null, tint = MotoBlueAccent, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -392,20 +508,21 @@ fun MapScreen(
                 }
             }
 
-            // Error / Status Message Banner
-            state.errorMessage?.let { err ->
+            // Generic Error Banner
+            if (state.errorMessage != null && state.isLocationPermissionGranted && state.isLocationServicesEnabled) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, MotoBorder)
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = err,
+                            text = state.errorMessage ?: "",
                             fontSize = 12.sp,
                             color = ErrorRed,
                             modifier = Modifier.weight(1f)
@@ -415,7 +532,7 @@ fun MapScreen(
             }
         }
 
-        // Floating Map Controls (Zoom In, Zoom Out, Real Current Location)
+        // Floating Map Controls (Zoom In, Zoom Out, Real Current Location FAB, AI Copilot)
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -427,6 +544,7 @@ fun MapScreen(
                 modifier = Modifier
                     .size(44.dp)
                     .background(MotoCardBackground, shape = CircleShape)
+                    .border(1.dp, MotoBorder, CircleShape)
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -440,6 +558,7 @@ fun MapScreen(
                 modifier = Modifier
                     .size(44.dp)
                     .background(MotoCardBackground, shape = CircleShape)
+                    .border(1.dp, MotoBorder, CircleShape)
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -452,11 +571,12 @@ fun MapScreen(
             Box(
                 modifier = Modifier
                     .size(46.dp)
-                    .background(MotoOrange, shape = CircleShape)
+                    .background(MotoBlueAccent, shape = CircleShape)
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 IconButton(onClick = {
+                    mapViewModel.checkLocationServices(context)
                     mapViewModel.refreshLocation()
                     if (state.hasRealLocation && (state.currentPosition.latitude != 0.0 || state.currentPosition.longitude != 0.0)) {
                         mapViewInstance?.controller?.animateTo(
@@ -476,6 +596,7 @@ fun MapScreen(
                 modifier = Modifier
                     .size(46.dp)
                     .background(MotoCardBackground, shape = CircleShape)
+                    .border(1.dp, MotoBorder, CircleShape)
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -483,7 +604,7 @@ fun MapScreen(
                     Icon(
                         Icons.Default.AutoAwesome,
                         contentDescription = "AI Copilot",
-                        tint = MotoOrange,
+                        tint = MotoBlueAccent,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -502,8 +623,8 @@ fun MapScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
                     shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, CardBorderColor),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    border = BorderStroke(1.dp, MotoBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -521,7 +642,7 @@ fun MapScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
                                 if (state.isLoadingRoute) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = MotoOrange, strokeWidth = 2.dp)
+                                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = MotoBlueAccent, strokeWidth = 2.dp)
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text("Calculating real road route via OSRM...", fontSize = 13.sp, color = TextSecondary)
                                     }
@@ -544,7 +665,7 @@ fun MapScreen(
                                                 text = timeStr,
                                                 fontSize = 24.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MotoOrange
+                                                color = MotoBlueAccent
                                             )
                                             Text(text = "ETA", fontSize = 11.sp, color = TextSecondary)
                                         }
@@ -553,7 +674,7 @@ fun MapScreen(
                             }
                         }
 
-                        // Real Smart AI Fuel & Range Estimation for this exact calculated route
+                        // Smart Fuel & Range Estimation for route
                         if (state.distanceKm > 0 && !state.isLoadingRoute) {
                             val fuelLitres = state.distanceKm / 28.0
                             val fuelCost = fuelLitres * 104.5
@@ -562,9 +683,9 @@ fun MapScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { navController.navigate(Screen.FuelCalculator.route) },
-                                colors = CardDefaults.cardColors(containerColor = MotoSurfaceVariant),
+                                colors = CardDefaults.cardColors(containerColor = MotoDarkBlueSurface),
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, CardBorderColor)
+                                border = BorderStroke(1.dp, MotoBorder)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -574,7 +695,7 @@ fun MapScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.LocalGasStation, contentDescription = null, tint = MotoOrange, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.LocalGasStation, contentDescription = null, tint = MotoBlueAccent, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Column {
                                             Text(
@@ -586,7 +707,7 @@ fun MapScreen(
                                             Text(
                                                 text = "Real OSRM route: ${state.distanceKm} km • Tap for Pit-Stop AI ➔",
                                                 fontSize = 10.sp,
-                                                color = MotoOrange
+                                                color = MotoBlueAccent
                                             )
                                         }
                                     }
@@ -594,7 +715,7 @@ fun MapScreen(
                                         text = "AI Range",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MotoOrange
+                                        color = MotoBlueAccent
                                     )
                                 }
                             }
@@ -605,9 +726,9 @@ fun MapScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MotoSurfaceVariant),
+                                colors = CardDefaults.cardColors(containerColor = MotoDarkBlueSurface),
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, CardBorderColor)
+                                border = BorderStroke(1.dp, MotoBorder)
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Row(
@@ -619,7 +740,7 @@ fun MapScreen(
                                             Icon(
                                                 imageVector = Icons.Default.AutoAwesome,
                                                 contentDescription = null,
-                                                tint = MotoOrange,
+                                                tint = MotoBlueAccent,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
@@ -627,7 +748,7 @@ fun MapScreen(
                                                 text = "AI RIDER BRIEFING",
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MotoOrange
+                                                color = MotoBlueAccent
                                             )
                                         }
                                         if (aiState.routeBriefing.isNotBlank()) {
@@ -638,7 +759,7 @@ fun MapScreen(
                                                 Icon(
                                                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                                     contentDescription = "Speak Briefing",
-                                                    tint = MotoOrange,
+                                                    tint = MotoBlueAccent,
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                             }
@@ -652,7 +773,7 @@ fun MapScreen(
                                         ) {
                                             CircularProgressIndicator(
                                                 modifier = Modifier.size(12.dp),
-                                                color = MotoOrange,
+                                                color = MotoBlueAccent,
                                                 strokeWidth = 1.5.dp
                                             )
                                             Spacer(modifier = Modifier.width(8.dp))
@@ -696,7 +817,7 @@ fun MapScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
+                            colors = ButtonDefaults.buttonColors(containerColor = MotoBlueAccent),
                             shape = RoundedCornerShape(14.dp),
                             enabled = state.distanceKm > 0 && !state.isLoadingRoute
                         ) {
@@ -718,13 +839,14 @@ fun MapScreen(
             ) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MotoBorder)
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MotoOrange, strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MotoBlueAccent, strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text("Acquiring GPS current location...", fontSize = 13.sp, color = TextSecondary)
                     }
