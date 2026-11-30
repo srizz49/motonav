@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavController
 import com.example.motonav.config.MapConfig
+import com.example.motonav.data.model.RouteSelection
 import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.ErrorRed
@@ -251,6 +252,20 @@ fun ActiveNavigationScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
+                if (state.routeSelectionMode == RouteSelection.SCENIC) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    ) {
+                        Text(
+                            text = "🏍️ SCENIC ROUTE AI NAV",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = NavAccentGreen,
+                            letterSpacing = 1.sp
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically

@@ -6,10 +6,12 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.motonav.data.model.NavigationCoordinate
+import com.example.motonav.data.model.OsrmRoute
 import com.example.motonav.data.model.RouteSelection
 import com.example.motonav.data.model.TurnInstructionFormatter
 import com.example.motonav.data.model.TurnStep
 import com.example.motonav.data.remote.OsrmRoutingApi
+import com.example.motonav.data.remote.OsrmRoutingApiWithAlts
 import com.example.motonav.data.repository.LocationRepository
 import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.VoiceNavigationManager
@@ -153,47 +155,97 @@ class NavigationViewModel : ViewModel() {
         }
     }
 
+    private fun extractTurnSteps(route: OsrmRoute, polyline: List<NavigationCoordinate>): List<TurnStep> {
+        val rawSteps = route.legs?.flatMap { it.steps ?: emptyList() } ?: emptyList()
+        var accumulatedMeters = 0.0
+
+        return rawSteps.mapNotNull { step ->
+            val loc = step.maneuver?.location
+            var lat = if (loc != null && loc.size >= 2) loc[1] else 0.0
+            var lng = if (loc != null && loc.size >= 2) loc[0] else 0.0
+
+            accumulatedMeters += step.distance
+
+            if ((lat == 0.0 || lng == 0.0) && polyline.isNotEmpty()) {
+                val pt = findPolylinePointAtDistance(polyline, accumulatedMeters)
+                lat = pt.latitude
+                lng = pt.longitude
+            }
+
+            val road = step.name.orEmpty()
+            val dist = step.distance.toInt()
+            val mType = step.maneuver?.type.orEmpty()
+            val mMod = step.maneuver?.modifier.orEmpty()
+            val instruction = TurnInstructionFormatter.format(mType, mMod, road, dist)
+
+            TurnStep(
+                instruction = instruction,
+                roadName = road.ifBlank { "Road" },
+                distanceMeters = dist,
+                maneuverType = mType,
+                modifier = mMod,
+                latitude = lat,
+                longitude = lng
+            )
+        }
+    }
+
+    private fun findPolylinePointAtDistance(
+        polyline: List<NavigationCoordinate>,
+        targetMeters: Double
+    ): NavigationCoordinate {
+        if (polyline.isEmpty()) return NavigationCoordinate(0.0, 0.0)
+        var distAcc = 0.0
+        val results = FloatArray(1)
+        for (i in 0 until polyline.size - 1) {
+            Location.distanceBetween(
+                polyline[i].latitude, polyline[i].longitude,
+                polyline[i + 1].latitude, polyline[i + 1].longitude,
+                results
+            )
+            val segmentMeters = results[0].toDouble()
+            if (distAcc + segmentMeters >= targetMeters) {
+                return polyline[i + 1]
+            }
+            distAcc += segmentMeters
+        }
+        return polyline.last()
+    }
+
     private fun fetchOsrmTurnSteps(start: NavigationCoordinate, dest: NavigationCoordinate) {
         viewModelScope.launch {
             val coords = "${start.longitude},${start.latitude};${dest.longitude},${dest.latitude}"
-            Log.d("MotoNav", "Fetching turn-by-turn maneuvers from OSRM: $coords")
+            val mode = _uiState.value.routeSelectionMode
+            Log.d("MotoNav", "Fetching turn-by-turn maneuvers (Mode: $mode) for: $coords")
 
             try {
-                val response = OsrmRoutingApi.instance.calculateRoute(coords)
+                val response = OsrmRoutingApiWithAlts.instance.calculateRouteWithAlts(coords)
                 if (response.isSuccessful && response.body()?.routes?.isNotEmpty() == true) {
-                    val primaryRoute = response.body()!!.routes!!.first()
+                    val routes = response.body()!!.routes!!
+                    val destName = _uiState.value.destinationName.ifBlank { "Destination" }
 
-                    // Parse route polyline from GeoJSON
-                    val rawCoords = primaryRoute.geometry?.coordinates ?: emptyList()
+                    // Determine which route alternative to use
+                    val comparisonResult = AppModule.scenicRouteRepository.calculateScenicRoute(start, dest, destName)
+                    val activeScenicResult = comparisonResult.getOrNull()?.let { comp ->
+                        if (mode == RouteSelection.SCENIC && comp.scenicRoute != null) comp.scenicRoute else comp.fastestRoute
+                    }
+
+                    val activeOsrmRoute = if (activeScenicResult != null && activeScenicResult.routeIndex < routes.size) {
+                        routes[activeScenicResult.routeIndex]
+                    } else {
+                        routes.first()
+                    }
+
+                    // Parse polyline from GeoJSON
+                    val rawCoords = activeOsrmRoute.geometry?.coordinates ?: emptyList()
                     val polyline = rawCoords.mapNotNull { pt ->
                         if (pt.size >= 2) NavigationCoordinate(pt[1], pt[0]) else null
                     }
 
-                    // Parse turn-by-turn steps
-                    val rawSteps = primaryRoute.legs?.firstOrNull()?.steps ?: emptyList()
-                    val turnSteps = rawSteps.mapNotNull { step ->
-                        val loc = step.maneuver?.location
-                        val lat = if (loc != null && loc.size >= 2) loc[1] else 0.0
-                        val lng = if (loc != null && loc.size >= 2) loc[0] else 0.0
-                        val road = step.name.orEmpty()
-                        val dist = step.distance.toInt()
-                        val mType = step.maneuver?.type.orEmpty()
-                        val mMod = step.maneuver?.modifier.orEmpty()
-                        val instruction = TurnInstructionFormatter.format(mType, mMod, road, dist)
+                    val turnSteps = extractTurnSteps(activeOsrmRoute, polyline)
 
-                        TurnStep(
-                            instruction = instruction,
-                            roadName = road.ifBlank { "Road" },
-                            distanceMeters = dist,
-                            maneuverType = mType,
-                            modifier = mMod,
-                            latitude = lat,
-                            longitude = lng
-                        )
-                    }
-
-                    val distKm = (primaryRoute.distance / 1000.0 * 10).toInt() / 10.0
-                    val durMins = Math.max(1, (primaryRoute.duration / 60.0).toInt())
+                    val distKm = activeScenicResult?.distanceKm ?: ((activeOsrmRoute.distance / 1000.0 * 10).toInt() / 10.0)
+                    val durMins = activeScenicResult?.durationMins ?: Math.max(1, (activeOsrmRoute.duration / 60.0).toInt())
                     val eta = calculateEtaString(durMins)
 
                     val first = turnSteps.firstOrNull()
@@ -204,7 +256,7 @@ class NavigationViewModel : ViewModel() {
                         routePolyline = if (polyline.isNotEmpty()) polyline else _uiState.value.routePolyline,
                         steps = turnSteps,
                         currentStepIndex = 0,
-                        nextInstruction = first?.instruction ?: "Proceed on highlighted road",
+                        nextInstruction = first?.instruction ?: "Proceed along highlighted road",
                         nextRoadName = first?.roadName ?: "",
                         distanceToNextTurnMeters = first?.distanceMeters ?: 0,
                         distanceToNextTurnText = distText,
