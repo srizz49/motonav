@@ -49,6 +49,7 @@ sealed class Screen(val route: String, val title: String = "", val icon: ImageVe
 
     object SavedPlaces : Screen("saved_places")
     object AiCopilot : Screen("ai_copilot")
+    object ScenicRoute : Screen("scenic_route")
 
     companion object {
         val bottomNavItems = listOf(

@@ -30,6 +30,7 @@ import com.example.motonav.ui.screens.route.LocationSelectionScreen
 import com.example.motonav.ui.screens.route.PreRideSummaryScreen
 import com.example.motonav.ui.screens.route.RouteComparisonScreen
 import com.example.motonav.ui.screens.route.RouteStopsScreen
+import com.example.motonav.ui.screens.route.ScenicRouteScreen
 import com.example.motonav.ui.screens.saved.SavedPlacesScreen
 import com.example.motonav.ui.screens.search.DestinationSearchScreen
 import com.example.motonav.ui.screens.settings.SettingsScreen
@@ -54,6 +55,7 @@ fun AppNavGraph(
     val weatherViewModel = AppModule.provideWeatherViewModel()
     val mapViewModel = AppModule.provideMapViewModel()
     val aiCopilotViewModel = AppModule.provideAiCopilotViewModel()
+    val scenicRouteViewModel = AppModule.scenicRouteViewModel
 
     Box(
         modifier = Modifier
@@ -208,6 +210,14 @@ fun AppNavGraph(
                 com.example.motonav.ui.screens.copilot.AiCopilotScreen(
                     navController = navController,
                     viewModel = aiCopilotViewModel
+                )
+            }
+
+            // 28. Scenic Route AI
+            composable(Screen.ScenicRoute.route) {
+                ScenicRouteScreen(
+                    navController = navController,
+                    scenicViewModel = scenicRouteViewModel
                 )
             }
         }

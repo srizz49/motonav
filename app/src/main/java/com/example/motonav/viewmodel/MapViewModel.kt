@@ -326,4 +326,50 @@ class MapViewModel : ViewModel() {
     override fun onCleared() {
         locationRepository?.stopLocationUpdates()
     }
+
+    /**
+     * Applies an externally computed route (e.g., from Scenic Route AI) to the map.
+     * This is called when the user selects a route in ScenicRouteScreen and wants
+     * to view/start it on the map.
+     */
+    fun applyExternalRoute(
+        polyline: List<NavigationCoordinate>,
+        distanceKm: Double,
+        durationMins: Int,
+        destinationName: String
+    ) {
+        if (polyline.isEmpty()) return
+
+        // Set destination to last point of polyline if not already set
+        val destCoord = polyline.last()
+        _uiState.value = _uiState.value.copy(
+            routePolyline = polyline,
+            distanceKm = distanceKm,
+            durationMins = durationMins,
+            destinationPosition = destCoord,
+            destinationName = destinationName,
+            isLoadingRoute = false,
+            errorMessage = null
+        )
+
+        // Propagate to routeRepository
+        AppModule.routeRepository.updateCalculatedRoute(
+            destName = destinationName,
+            distKm = distanceKm,
+            durMins = durationMins
+        )
+
+        Log.d("MotoNav", "MapViewModel: external route applied — $distanceKm km, ${polyline.size} pts, dest=$destinationName")
+    }
+
+    /**
+     * Triggers a Scenic Route AI calculation for the current state (must have destination set).
+     * Returns the current GPS position and destination for the caller to pass to ScenicRouteViewModel.
+     */
+    fun getScenicRouteParams(): Pair<NavigationCoordinate, NavigationCoordinate>? {
+        val state = _uiState.value
+        val dest = state.destinationPosition ?: return null
+        if (!state.hasRealLocation) return null
+        return Pair(state.currentPosition, dest)
+    }
 }

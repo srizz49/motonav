@@ -10,6 +10,7 @@ import com.example.motonav.data.model.ScenicRouteComparison
 import com.example.motonav.data.model.ScenicRouteResult
 import com.example.motonav.data.model.ScenicWeights
 import com.example.motonav.data.remote.OsrmRoutingApi
+import com.example.motonav.data.remote.OsrmRoutingApiWithAlts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
