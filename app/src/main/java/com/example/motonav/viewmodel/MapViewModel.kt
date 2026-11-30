@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.motonav.data.model.MapMarkerModel
 import com.example.motonav.data.model.NavigationCoordinate
 import com.example.motonav.data.model.OsmSearchLocation
+import com.example.motonav.data.model.RouteSelection
+import com.example.motonav.data.model.ScenicRouteComparison
 import com.example.motonav.data.remote.NominatimSearchApi
 import com.example.motonav.data.remote.OsrmRoutingApi
 import com.example.motonav.data.repository.LocationRepository
@@ -25,6 +27,10 @@ data class MapUiState(
     val searchResults: List<OsmSearchLocation> = emptyList(),
     val isSearching: Boolean = false,
     val routePolyline: List<NavigationCoordinate> = emptyList(),
+    val fastestPolyline: List<NavigationCoordinate> = emptyList(),
+    val scenicPolyline: List<NavigationCoordinate> = emptyList(),
+    val scenicComparison: ScenicRouteComparison? = null,
+    val selectedRouteMode: RouteSelection = RouteSelection.FASTEST,
     val markers: List<MapMarkerModel> = emptyList(),
     val distanceKm: Double = 0.0,
     val durationMins: Int = 0,
@@ -259,68 +265,69 @@ class MapViewModel : ViewModel() {
 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoadingRoute = true, errorMessage = null)
-            // OSRM coordinates format: LONGITUDE,LATITUDE
-            val coords = "${start.longitude},${start.latitude};${dest.longitude},${dest.latitude}"
-            Log.d("MotoNav", "Requesting OSRM road route: $coords")
+            val destName = _uiState.value.destinationName.ifBlank { "Destination" }
+            Log.d("MotoNav", "Calculating real road & scenic routes from GPS (${start.latitude}, ${start.longitude}) to $destName")
 
-            try {
-                val response = OsrmRoutingApi.instance.calculateRoute(coords)
-                if (response.isSuccessful && response.body()?.routes?.isNotEmpty() == true) {
-                    val primaryRoute = response.body()!!.routes!!.first()
+            val result = AppModule.scenicRouteRepository.calculateScenicRoute(
+                origin = start,
+                destination = dest,
+                destinationName = destName
+            )
 
-                    // GeoJSON coordinates format: [ [lon, lat], [lon, lat], ... ]
-                    val rawCoords = primaryRoute.geometry?.coordinates ?: emptyList()
-                    val polyline = rawCoords.mapNotNull { pt ->
-                        if (pt.size >= 2) {
-                            // pt[0] is longitude, pt[1] is latitude
-                            NavigationCoordinate(latitude = pt[1], longitude = pt[0])
-                        } else null
-                    }
-
-                    if (polyline.isEmpty()) {
-                        _uiState.value = _uiState.value.copy(
-                            isLoadingRoute = false,
-                            errorMessage = "No drivable road route found between locations."
-                        )
-                        return@launch
-                    }
-
-                    // Convert distance from meters to km (1 decimal place)
-                    val distKm = (primaryRoute.distance / 1000.0 * 10).toInt() / 10.0
-                    // Convert duration from seconds to minutes
-                    val durMins = Math.max(1, (primaryRoute.duration / 60.0).toInt())
-
-                    Log.d("MotoNav", "OSRM Route calculated: ${distKm} km, ${durMins} mins, ${polyline.size} road points")
-
-                    _uiState.value = _uiState.value.copy(
-                        distanceKm = distKm,
-                        durationMins = durMins,
-                        routePolyline = polyline,
-                        isLoadingRoute = false,
-                        errorMessage = null
-                    )
-
-                    // Propagate to routeRepository for shared access
-                    AppModule.routeRepository.updateCalculatedRoute(
-                        destName = _uiState.value.destinationName.ifBlank { "Destination" },
-                        distKm = distKm,
-                        durMins = durMins
-                    )
+            result.onSuccess { comparison ->
+                val selectedMode = _uiState.value.selectedRouteMode
+                val activeResult = if (selectedMode == RouteSelection.SCENIC && comparison.scenicRoute != null) {
+                    comparison.scenicRoute
                 } else {
-                    Log.e("MotoNav", "OSRM route failed: code=${response.code()}")
-                    _uiState.value = _uiState.value.copy(
-                        isLoadingRoute = false,
-                        errorMessage = "Unable to calculate route. Check your internet connection."
-                    )
+                    comparison.fastestRoute
                 }
-            } catch (e: Exception) {
-                Log.e("MotoNav", "OSRM exception: ${e.message}")
+
+                _uiState.value = _uiState.value.copy(
+                    scenicComparison = comparison,
+                    fastestPolyline = comparison.fastestRoute.polyline,
+                    scenicPolyline = comparison.scenicRoute?.polyline ?: emptyList<NavigationCoordinate>(),
+                    routePolyline = activeResult.polyline,
+                    distanceKm = activeResult.distanceKm,
+                    durationMins = activeResult.durationMins,
+                    isLoadingRoute = false,
+                    errorMessage = null
+                )
+
+                AppModule.routeRepository.updateCalculatedRoute(
+                    destName = destName,
+                    distKm = activeResult.distanceKm,
+                    durMins = activeResult.durationMins
+                )
+            }.onFailure { ex ->
+                Log.e("MotoNav", "Routing failed: ${ex.message}")
                 _uiState.value = _uiState.value.copy(
                     isLoadingRoute = false,
-                    errorMessage = "Unable to calculate route. Check your internet connection."
+                    errorMessage = "Unable to calculate route: ${ex.message ?: "Network error"}"
                 )
             }
         }
+    }
+
+    fun selectRouteMode(mode: RouteSelection) {
+        val comparison = _uiState.value.scenicComparison ?: return
+        val activeResult = if (mode == RouteSelection.SCENIC && comparison.scenicRoute != null) {
+            comparison.scenicRoute
+        } else {
+            comparison.fastestRoute
+        }
+
+        _uiState.value = _uiState.value.copy(
+            selectedRouteMode = mode,
+            routePolyline = activeResult.polyline,
+            distanceKm = activeResult.distanceKm,
+            durationMins = activeResult.durationMins
+        )
+
+        AppModule.routeRepository.updateCalculatedRoute(
+            destName = _uiState.value.destinationName.ifBlank { "Destination" },
+            distKm = activeResult.distanceKm,
+            durMins = activeResult.durationMins
+        )
     }
 
     override fun onCleared() {

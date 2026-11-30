@@ -77,6 +77,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.example.motonav.config.MapConfig
+import com.example.motonav.data.model.RouteSelection
 import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.CautionYellow
@@ -219,16 +220,38 @@ fun MapScreen(
                 // Clean existing dynamic markers & route lines
                 map.overlays.removeAll { it is Polyline || it is Marker }
 
-                // 1. Draw Real OSRM Road Route
+                // 1. Draw Real OSRM Road Routes (Selected + Alternative)
+                val unselectedPolyline = if (state.selectedRouteMode == RouteSelection.SCENIC) {
+                    state.fastestPolyline
+                } else {
+                    state.scenicPolyline
+                }
+
+                // Draw unselected alternative route first (translucent gray/blue)
+                if (unselectedPolyline.size >= 2) {
+                    val altPoints = unselectedPolyline.map { GeoPoint(it.latitude, it.longitude) }
+                    val altLine = Polyline(map).apply {
+                        setPoints(altPoints)
+                        outlinePaint.color = AndroidColor.argb(120, 100, 116, 139)
+                        outlinePaint.strokeWidth = 9f
+                        outlinePaint.strokeCap = Paint.Cap.ROUND
+                        outlinePaint.strokeJoin = Paint.Join.ROUND
+                        title = "Alternative Route"
+                    }
+                    map.overlays.add(altLine)
+                }
+
+                // Draw selected active route on top (vibrant highlight)
                 if (state.routePolyline.size >= 2) {
                     val points = state.routePolyline.map { GeoPoint(it.latitude, it.longitude) }
+                    val isScenicSelected = state.selectedRouteMode == RouteSelection.SCENIC
                     val routeLine = Polyline(map).apply {
                         setPoints(points)
-                        outlinePaint.color = AndroidColor.rgb(59, 130, 246) // MotoBlueAccent
+                        outlinePaint.color = if (isScenicSelected) AndroidColor.rgb(14, 165, 233) else AndroidColor.rgb(59, 130, 246)
                         outlinePaint.strokeWidth = 14f
                         outlinePaint.strokeCap = Paint.Cap.ROUND
                         outlinePaint.strokeJoin = Paint.Join.ROUND
-                        title = "OSRM Road Route"
+                        title = if (isScenicSelected) "Scenic Route AI" else "Fastest Route"
                     }
                     map.overlays.add(routeLine)
 
