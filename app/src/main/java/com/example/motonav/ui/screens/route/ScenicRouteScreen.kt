@@ -1,12 +1,6 @@
 package com.example.motonav.ui.screens.route
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,9 +26,10 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Park
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,23 +39,28 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.motonav.data.model.NavigationCoordinate
+import com.example.motonav.data.model.OsmSearchLocation
 import com.example.motonav.data.model.RouteSelection
 import com.example.motonav.data.model.ScenicRouteResult
 import com.example.motonav.di.AppModule
@@ -74,9 +74,9 @@ import com.example.motonav.ui.theme.MotoDarkGreyElevated
 import com.example.motonav.ui.theme.ScenicGreen
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
+import com.example.motonav.viewmodel.MapViewModel
 import com.example.motonav.viewmodel.ScenicRouteViewModel
 
-// Scenic-specific accent
 private val ScenicTeal = Color(0xFF0EA5E9)
 private val ScenicGold = Color(0xFFF59E0B)
 private val ScenicCardBg = Color(0xFF0F2032)
@@ -84,9 +84,12 @@ private val ScenicCardBg = Color(0xFF0F2032)
 @Composable
 fun ScenicRouteScreen(
     navController: NavController,
-    scenicViewModel: ScenicRouteViewModel
+    scenicViewModel: ScenicRouteViewModel = AppModule.scenicRouteViewModel,
+    mapViewModel: MapViewModel = AppModule.provideMapViewModel()
 ) {
     val state by scenicViewModel.uiState.collectAsState()
+    val mapState by mapViewModel.uiState.collectAsState()
+    var searchInput by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -115,24 +118,176 @@ fun ScenicRouteScreen(
                         Icons.Default.AutoAwesome,
                         contentDescription = null,
                         tint = ScenicTeal,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        "Scenic Route AI",
+                        "SCENIC ROUTE AI",
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TextPrimary,
+                        letterSpacing = 1.sp
                     )
                 }
-                if (state.destinationName.isNotBlank()) {
+                Text(
+                    "Find a better ride, not just the fastest road.",
+                    fontSize = 12.sp,
+                    color = ScenicTeal
+                )
+            }
+        }
+
+        // ---- CURRENT LOCATION & SEARCH INPUT CARD ----
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            colors = CardDefaults.cardColors(containerColor = MotoCardBackground),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, MotoBorder)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                // 1. Current Location Status
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.LocationOn,
+                        contentDescription = null,
+                        tint = MotoBlueAccent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            "📍 Current Location",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        val locText = if (mapState.hasRealLocation) {
+                            "Live GPS: %.4f, %.4f".format(mapState.currentPosition.latitude, mapState.currentPosition.longitude)
+                        } else {
+                            "Acquiring live device GPS..."
+                        }
+                        Text(
+                            locText,
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // 2. Destination Search Input
+                Text("Destination", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
+                Spacer(modifier = Modifier.height(6.dp))
+
+                OutlinedTextField(
+                    value = searchInput,
+                    onValueChange = {
+                        searchInput = it
+                        mapViewModel.onSearchQueryChanged(it)
+                        mapViewModel.performSearch(it)
+                    },
+                    placeholder = { Text("Search destination (e.g. Mahabalipuram, Yercaud)...", color = TextSecondary, fontSize = 13.sp) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MotoDarkBlueSurface,
+                        unfocusedContainerColor = MotoDarkBlueSurface,
+                        focusedBorderColor = ScenicTeal,
+                        unfocusedBorderColor = MotoBorder,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    trailingIcon = {
+                        IconButton(onClick = { mapViewModel.performSearch(searchInput) }) {
+                            Icon(Icons.Default.Search, contentDescription = "Search", tint = ScenicTeal)
+                        }
+                    }
+                )
+
+                // 3. Search Results Dropdown List
+                if (mapState.searchResults.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MotoDarkGreyElevated),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MotoBorder)
+                    ) {
+                        Column {
+                            mapState.searchResults.take(4).forEach { result ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            mapViewModel.selectSearchResult(result)
+                                            searchInput = result.display_name.split(",").firstOrNull() ?: result.display_name
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = ScenicTeal, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        result.display_name,
+                                        fontSize = 12.sp,
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (mapState.destinationName.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "→ ${state.destinationName}",
+                        "Selected Destination: ${mapState.destinationName}",
                         fontSize = 11.sp,
-                        color = TextSecondary,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ScenicTeal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // 4. Calculate Scenic Routes Action Button
+                Button(
+                    onClick = {
+                        val dest = mapState.destinationPosition
+                        if (dest != null) {
+                            scenicViewModel.calculateScenicRoute(
+                                origin = mapState.currentPosition,
+                                destination = dest,
+                                destinationName = mapState.destinationName.ifBlank { searchInput }
+                            )
+                        } else if (searchInput.isNotBlank()) {
+                            mapViewModel.performSearch(searchInput)
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ScenicTeal),
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !state.isLoading
+                ) {
+                    if (state.isLoading) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("CALCULATE SCENIC ROUTES", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
                 }
             }
         }
@@ -142,7 +297,7 @@ fun ScenicRouteScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(32.dp),
+                    .padding(24.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -153,13 +308,13 @@ fun ScenicRouteScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        "Analyzing route alternatives...",
+                        "Analyzing real road alternatives via OSRM...",
                         fontSize = 14.sp,
                         color = TextSecondary,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        "Calculating scenic scores via OSRM",
+                        "Evaluating curves, rural roads & scenic scores",
                         fontSize = 11.sp,
                         color = TextSecondary.copy(alpha = 0.6f)
                     )
@@ -244,7 +399,7 @@ fun ScenicRouteScreen(
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            "Only one route alternative was returned by OSRM for this destination. Scenic analysis is applied to the fastest route.",
+                            "Only one route alternative was returned by OSRM for this destination. Scenic analysis is applied to the primary route.",
                             fontSize = 13.sp,
                             color = TextSecondary,
                             lineHeight = 18.sp
@@ -325,37 +480,6 @@ fun ScenicRouteScreen(
 
             Spacer(modifier = Modifier.height(80.dp))
         }
-
-        // ---- EMPTY / NO DESTINATION STATE ----
-        if (comparison == null && !state.isLoading && state.error == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(48.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Default.Park,
-                        contentDescription = null,
-                        tint = ScenicTeal.copy(alpha = 0.4f),
-                        modifier = Modifier.size(56.dp)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("No route calculated yet", fontSize = 15.sp, color = TextSecondary)
-                    Text("Search a destination on the Map first", fontSize = 12.sp, color = TextSecondary.copy(alpha = 0.6f))
-                    Spacer(modifier = Modifier.height(20.dp))
-                    OutlinedButton(
-                        onClick = { navController.navigate(Screen.Map.route) },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ScenicTeal),
-                        border = BorderStroke(1.dp, ScenicTeal.copy(alpha = 0.5f)),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("Go to Map")
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -363,7 +487,7 @@ fun ScenicRouteScreen(
 private fun RouteCard(
     label: String,
     labelColor: Color,
-    labelIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    labelIcon: ImageVector,
     result: ScenicRouteResult,
     isSelected: Boolean,
     isScenic: Boolean,
@@ -379,10 +503,10 @@ private fun RouteCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clickable { onClick() },
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) MotoCardBackground else MotoDarkBackground
-        ),
         shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) Color(0xFF132438) else MotoCardBackground
+        ),
         border = BorderStroke(if (isSelected) 2.dp else 1.dp, borderColor)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -392,22 +516,72 @@ private fun RouteCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(labelIcon, contentDescription = null, tint = labelColor, modifier = Modifier.size(16.dp))
+                    Icon(
+                        imageVector = labelIcon,
+                        contentDescription = null,
+                        tint = labelColor,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = labelColor, letterSpacing = 1.sp)
+                    Text(
+                        text = label,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = labelColor,
+                        letterSpacing = 1.sp
+                    )
                 }
+
                 if (isSelected) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = labelColor, modifier = Modifier.size(20.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(labelColor.copy(alpha = 0.2f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "SELECTED",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = labelColor
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                RouteStatItem("Distance", "${result.distanceKm} km", labelColor)
-                RouteStatItem("Est. Time", durationText, labelColor)
-                if (isScenic) {
-                    RouteStatItem("Scenic", "${result.scenicScore}/100", ScenicGold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column {
+                    Text(
+                        text = "${result.distanceKm} km",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Travel distance",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = durationText,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = labelColor
+                    )
+                    Text(
+                        text = "Estimated time",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
                 }
             }
         }
@@ -421,30 +595,24 @@ private fun ScenicRouteCard(
     fastestKm: Double,
     onClick: () -> Unit
 ) {
-    val borderColor = if (isSelected) ScenicTeal else Color(0xFF1A3A4A)
+    val borderColor = if (isSelected) ScenicTeal else MotoBorder
     val hrs = result.durationMins / 60
     val mins = result.durationMins % 60
     val durationText = if (hrs > 0) "${hrs}h ${mins}m" else "${mins} min"
-
-    // Score bar color
-    val scoreColor = when {
-        result.scenicScore >= 70 -> ScenicGreen
-        result.scenicScore >= 45 -> ScenicGold
-        else -> Color(0xFFEF4444)
-    }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = ScenicCardBg),
         shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) ScenicCardBg else MotoCardBackground
+        ),
         border = BorderStroke(if (isSelected) 2.dp else 1.dp, borderColor)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-
-            // Header
+            // Header: Title + Scenic Score Badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -455,60 +623,41 @@ private fun ScenicRouteCard(
                         Icons.Default.AutoAwesome,
                         contentDescription = null,
                         tint = ScenicTeal,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        "SCENIC ROUTE AI",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = "SCENIC ROUTE AI ★",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = ScenicTeal,
                         letterSpacing = 1.sp
                     )
                 }
-                if (isSelected) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = ScenicTeal, modifier = Modifier.size(20.dp))
-                }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Scenic Score Badge
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Score ring
+                // Scenic Score Badge
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF0A1A28))
-                        .border(3.dp, scoreColor, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            "${result.scenicScore}",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = scoreColor
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(ScenicTeal.copy(alpha = 0.3f), Color(0xFF1E3A8A).copy(alpha = 0.4f))
+                            )
                         )
-                        Text("/100", fontSize = 9.sp, color = TextSecondary)
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column {
-                    Text("Scenic Score", fontSize = 11.sp, color = TextSecondary)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        RouteStatItem("Distance", "${result.distanceKm} km", TextPrimary)
-                        RouteStatItem("ETA", durationText, TextPrimary)
-                    }
-                    if (result.detourPercent > 0.5) {
+                        .border(1.dp, ScenicTeal, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "+${result.detourPercent}% vs fastest",
-                            fontSize = 10.sp,
-                            color = TextSecondary.copy(alpha = 0.7f)
+                            text = "Scenic Score: ",
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                        Text(
+                            text = "${result.scenicScore}/100",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = ScenicTeal
                         )
                     }
                 }
@@ -516,32 +665,72 @@ private fun ScenicRouteCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // "Why this route?" section
-            if (result.scenicReasons.isNotEmpty()) {
-                Text(
-                    "Why this route?",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = ScenicTeal
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                result.scenicReasons.take(5).forEach { reason ->
+            // Metrics: Distance, Duration, Detour %
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column {
                     Text(
-                        "  $reason",
-                        fontSize = 12.sp,
-                        color = TextPrimary.copy(alpha = 0.85f),
-                        lineHeight = 18.sp
+                        text = "${result.distanceKm} km",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    val detourKm = result.distanceKm - fastestKm
+                    val detourText = if (detourKm > 0) "+%.1f km (+%.0f%%)".format(detourKm, result.detourPercent) else "Direct path"
+                    Text(
+                        text = detourText,
+                        fontSize = 11.sp,
+                        color = if (result.detourPercent <= 20) ScenicTeal else ScenicGold
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = durationText,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ScenicTeal
+                    )
+                    Text(
+                        text = "Estimated time",
+                        fontSize = 11.sp,
+                        color = TextSecondary
                     )
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun RouteStatItem(label: String, value: String, valueColor: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, fontSize = 10.sp, color = TextSecondary)
-        Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = valueColor)
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // AI "Why This Route?" Reasons
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF091726))
+                    .padding(12.dp)
+            ) {
+                Column {
+                    Text(
+                        text = "Why Scenic Route AI selected this route:",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ScenicTeal
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    result.scenicReasons.forEach { reason ->
+                        Text(
+                            text = "• $reason",
+                            fontSize = 11.5.sp,
+                            color = TextPrimary,
+                            lineHeight = 16.sp,
+                            modifier = Modifier.padding(vertical = 1.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
