@@ -1,6 +1,14 @@
 package com.example.motonav.ui.screens.route
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,6 +51,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,9 +97,62 @@ fun ScenicRouteScreen(
     scenicViewModel: ScenicRouteViewModel = AppModule.scenicRouteViewModel,
     mapViewModel: MapViewModel = AppModule.provideMapViewModel()
 ) {
+    val context = LocalContext.current
     val state by scenicViewModel.uiState.collectAsState()
     val mapState by mapViewModel.uiState.collectAsState()
     var searchInput by remember { mutableStateOf("") }
+
+    // Runtime Location Permission Launcher
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val fine = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        val coarse = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (fine || coarse) {
+            mapViewModel.onLocationPermissionGranted(context)
+            mapViewModel.refreshLocation()
+        } else {
+            mapViewModel.onLocationPermissionDenied()
+        }
+    }
+
+    // Initialize GPS tracking on screen launch
+    LaunchedEffect(Unit) {
+        val fineGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        mapViewModel.checkLocationServices(context)
+
+        if (fineGranted || coarseGranted) {
+            mapViewModel.initLocation(context)
+            mapViewModel.refreshLocation()
+        } else {
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    // Debug logging for live GPS updates
+    LaunchedEffect(mapState.hasRealLocation, mapState.currentPosition) {
+        if (mapState.hasRealLocation) {
+            Log.d(
+                "MotoNav.ScenicGPS",
+                "GPS LOCATION RECEIVED: Lat=${mapState.currentPosition.latitude}, Lng=${mapState.currentPosition.longitude}, hasFix=true"
+            )
+        } else {
+            Log.d("MotoNav.ScenicGPS", "GPS LOCATION SEARCHING: waiting for FusedLocationProvider fix...")
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -147,35 +210,87 @@ fun ScenicRouteScreen(
             border = BorderStroke(1.dp, MotoBorder)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                // 1. Current Location Status
+                // 1. Current Location Status & Controls
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Default.LocationOn,
-                        contentDescription = null,
-                        tint = MotoBlueAccent,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Column {
-                        Text(
-                            "📍 Current Location",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = if (mapState.hasRealLocation) ScenicGreen else ScenicGold,
+                            modifier = Modifier.size(20.dp)
                         )
-                        val locText = if (mapState.hasRealLocation) {
-                            "Live GPS: %.4f, %.4f".format(mapState.currentPosition.latitude, mapState.currentPosition.longitude)
-                        } else {
-                            "Acquiring live device GPS..."
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                "📍 Current Location",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            val locText = when {
+                                !mapState.isLocationPermissionGranted -> "Location permission required"
+                                !mapState.isLocationServicesEnabled -> "Location services (GPS) disabled"
+                                mapState.hasRealLocation -> "Live GPS: %.4f, %.4f".format(mapState.currentPosition.latitude, mapState.currentPosition.longitude)
+                                else -> "Acquiring live device GPS..."
+                            }
+                            Text(
+                                locText,
+                                fontSize = 11.sp,
+                                color = if (mapState.hasRealLocation) ScenicGreen else ScenicGold
+                            )
                         }
-                        Text(
-                            locText,
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
+                    }
+
+                    // Action buttons for location states
+                    when {
+                        !mapState.isLocationPermissionGranted -> {
+                            Button(
+                                onClick = {
+                                    permissionLauncher.launch(
+                                        arrayOf(
+                                            Manifest.permission.ACCESS_FINE_LOCATION,
+                                            Manifest.permission.ACCESS_COARSE_LOCATION
+                                        )
+                                    )
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = ScenicTeal),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("GRANT PERMISSION", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                        }
+                        !mapState.isLocationServicesEnabled -> {
+                            Button(
+                                onClick = {
+                                    val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                                    context.startActivity(intent)
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = ScenicGold),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("ENABLE GPS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                            }
+                        }
+                        !mapState.hasRealLocation -> {
+                            OutlinedButton(
+                                onClick = {
+                                    mapViewModel.initLocation(context)
+                                    mapViewModel.refreshLocation()
+                                },
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = ScenicTeal),
+                                border = BorderStroke(1.dp, ScenicTeal),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("RETRY GPS", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
 
