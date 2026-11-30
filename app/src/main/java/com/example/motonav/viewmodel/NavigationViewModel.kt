@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.motonav.data.model.NavigationCoordinate
+import com.example.motonav.data.model.RouteSelection
 import com.example.motonav.data.model.TurnInstructionFormatter
 import com.example.motonav.data.model.TurnStep
 import com.example.motonav.data.remote.OsrmRoutingApi
@@ -24,6 +25,7 @@ data class NavigationUiState(
     val isNavigating: Boolean = true,
     val isCameraLocked: Boolean = true,
     val isNorthUp: Boolean = false,
+    val routeSelectionMode: RouteSelection = RouteSelection.FASTEST,
     val currentPosition: NavigationCoordinate = NavigationCoordinate(0.0, 0.0),
     val currentSpeedKmh: Int = 0,
     val currentBearing: Float = 0f,
@@ -57,6 +59,7 @@ class NavigationViewModel : ViewModel() {
     private var voiceManager: VoiceNavigationManager? = null
     private var lastSpokenInstruction: String = ""
     private var hasAnnouncedCurrentStep = false
+    private var lastRerouteTimestamp: Long = 0L
 
     // Real-Time Trip Distance Odometer & Persistence
     private var lastTrackedCoord: NavigationCoordinate? = null
@@ -71,7 +74,8 @@ class NavigationViewModel : ViewModel() {
         destName: String,
         initialPolyline: List<NavigationCoordinate>,
         initialDistanceKm: Double,
-        initialDurationMins: Int
+        initialDurationMins: Int,
+        routeSelectionMode: RouteSelection = RouteSelection.FASTEST
     ) {
         val eta = calculateEtaString(initialDurationMins)
         tripStartTimeMillis = System.currentTimeMillis()
@@ -83,6 +87,7 @@ class NavigationViewModel : ViewModel() {
         _uiState.value = NavigationUiState(
             isNavigating = true,
             isCameraLocked = true,
+            routeSelectionMode = routeSelectionMode,
             currentPosition = start,
             destinationPosition = destination,
             destinationName = destName,
@@ -111,7 +116,8 @@ class NavigationViewModel : ViewModel() {
                     destName = mapState.destinationName,
                     initialPolyline = mapState.routePolyline,
                     initialDistanceKm = mapState.distanceKm,
-                    initialDurationMins = mapState.durationMins
+                    initialDurationMins = mapState.durationMins,
+                    routeSelectionMode = mapState.selectedRouteMode
                 )
             }
         }
@@ -259,6 +265,19 @@ class NavigationViewModel : ViewModel() {
             lastTrackedCoord = coord
         }
         val traveledKm = Math.round((accumulatedTraveledMeters / 1000.0) * 10) / 10.0
+
+        // Off-route detection: check if rider is > 65 meters away from active route polyline
+        val polyline = state.routePolyline
+        if (polyline.size > 2 && !state.isReRouting && accumulatedTraveledMeters > 50.0) {
+            val distToLine = calculateMinDistanceToPolyline(coord, polyline)
+            val now = System.currentTimeMillis()
+            if (distToLine > 65.0 && now - lastRerouteTimestamp > 12000L) {
+                lastRerouteTimestamp = now
+                Log.d("MotoNav", "Off-route detected: $distToLine meters away from polyline. Triggering re-route...")
+                triggerReroute(coord, dest, state.routeSelectionMode)
+                return
+            }
+        }
 
         // Calculate distance to overall destination
         val destDist = FloatArray(1)
@@ -434,6 +453,68 @@ class NavigationViewModel : ViewModel() {
                         bikeModel = bikeModelStr
                     )
                 } catch (_: Exception) {}
+            }
+        }
+    }
+
+    private fun calculateMinDistanceToPolyline(
+        coord: NavigationCoordinate,
+        polyline: List<NavigationCoordinate>
+    ): Double {
+        if (polyline.isEmpty()) return 0.0
+        var minMeters = Double.MAX_VALUE
+        val results = FloatArray(1)
+        for (pt in polyline) {
+            Location.distanceBetween(coord.latitude, coord.longitude, pt.latitude, pt.longitude, results)
+            if (results[0] < minMeters) {
+                minMeters = results[0].toDouble()
+            }
+        }
+        return minMeters
+    }
+
+    private fun triggerReroute(
+        currentGps: NavigationCoordinate,
+        destination: NavigationCoordinate,
+        mode: RouteSelection
+    ) {
+        _uiState.value = _uiState.value.copy(
+            isReRouting = true,
+            nextInstruction = "You're off route. Recalculating route..."
+        )
+        speakGuidance("You are off route. Recalculating route.")
+
+        viewModelScope.launch {
+            val destName = _uiState.value.destinationName.ifBlank { "Destination" }
+            val result = AppModule.scenicRouteRepository.calculateScenicRoute(
+                origin = currentGps,
+                destination = destination,
+                destinationName = destName
+            )
+
+            result.onSuccess { comparison ->
+                val activeResult = if (mode == RouteSelection.SCENIC && comparison.scenicRoute != null) {
+                    comparison.scenicRoute
+                } else {
+                    comparison.fastestRoute
+                }
+
+                _uiState.value = _uiState.value.copy(
+                    routePolyline = activeResult.polyline,
+                    remainingDistanceKm = activeResult.distanceKm,
+                    remainingMinutes = activeResult.durationMins,
+                    etaString = calculateEtaString(activeResult.durationMins),
+                    isReRouting = false
+                )
+
+                fetchOsrmTurnSteps(currentGps, destination)
+                speakGuidance("Route updated. Proceed on highlighted road.")
+            }.onFailure { ex ->
+                Log.e("MotoNav", "Re-route failed: ${ex.message}")
+                _uiState.value = _uiState.value.copy(
+                    isReRouting = false,
+                    nextInstruction = "Re-route failed. Proceed toward destination."
+                )
             }
         }
     }
