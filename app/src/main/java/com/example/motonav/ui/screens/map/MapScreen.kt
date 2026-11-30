@@ -77,6 +77,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.example.motonav.config.MapConfig
+import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.CautionYellow
 import com.example.motonav.ui.theme.ErrorRed
@@ -790,6 +791,75 @@ fun MapScreen(
                                             color = TextPrimary,
                                             lineHeight = 16.sp,
                                             maxLines = 4
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // SCENIC ROUTE AI BUTTON
+                        if (state.distanceKm > 0 && !state.isLoadingRoute) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val dest = state.destinationPosition
+                                        if (dest != null) {
+                                            val scenicVm = AppModule.scenicRouteViewModel
+                                            scenicVm.calculateScenicRoute(
+                                                origin = state.currentPosition,
+                                                destination = dest,
+                                                destinationName = state.destinationName.ifBlank { "Destination" }
+                                            )
+                                            navController.navigate(Screen.ScenicRoute.route)
+                                        }
+                                    },
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F2032)),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Color(0xFF0EA5E9))
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            Icons.Default.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = Color(0xFF0EA5E9),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column {
+                                            Text(
+                                                text = "SCENIC ROUTE AI",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF0EA5E9),
+                                                letterSpacing = 1.sp
+                                            )
+                                            Text(
+                                                text = "Compare curve density, rural roads & scenic score ➔",
+                                                fontSize = 11.sp,
+                                                color = TextSecondary
+                                            )
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0xFF0EA5E9).copy(alpha = 0.2f))
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "ANALYZE",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color(0xFF0EA5E9)
                                         )
                                     }
                                 }
