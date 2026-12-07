@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import com.example.motonav.di.AppModule
 import com.example.motonav.ui.screens.auth.LoginScreen
 import com.example.motonav.ui.screens.auth.SignUpScreen
+import com.example.motonav.ui.screens.bike.AddEditBikeScreen
 import com.example.motonav.ui.screens.bike.BikeGarageScreen
 import com.example.motonav.ui.screens.explore.ExploreScreen
 import com.example.motonav.ui.screens.fuel.FuelCalculatorScreen
@@ -169,6 +170,11 @@ fun AppNavGraph(
             // 20. Bike Garage
             composable(Screen.BikeGarage.route) {
                 BikeGarageScreen(navController = navController, viewModel = profileViewModel)
+            }
+
+            // 20b. Add / Edit Bike
+            composable(Screen.AddEditBike.route) {
+                AddEditBikeScreen(navController = navController, viewModel = profileViewModel)
             }
 
             // 21. Explore

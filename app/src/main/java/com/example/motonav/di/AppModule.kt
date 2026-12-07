@@ -40,9 +40,11 @@ object AppModule {
     val routeRepository by lazy { RouteRepository() }
     val dataStoreManagerInstance get() = getDataStoreManager()
     val fuelRepository by lazy { FuelRepository(getDataStoreManager()) }
+    val fuelViewModel by lazy { FuelViewModel(fuelRepository, routeRepository, weatherRepository) }
     val exploreRepository by lazy { ExploreRepository(getDataStoreManager()) }
     val ridesRepository by lazy { RidesRepository(getDataStoreManager()) }
     val profileRepository by lazy { ProfileRepository(getDataStoreManager()) }
+    val profileViewModel by lazy { ProfileViewModel(profileRepository) }
     val weatherRepository by lazy { WeatherRepository() }
     val weatherViewModel by lazy { WeatherViewModel(weatherRepository) }
     val mapViewModel by lazy { MapViewModel() }
@@ -56,10 +58,10 @@ object AppModule {
     fun provideHomeViewModel(): HomeViewModel = HomeViewModel(routeRepository, exploreRepository)
     fun provideRouteViewModel(): RouteViewModel = RouteViewModel(routeRepository)
     fun provideNavigationViewModel(): NavigationViewModel = navigationViewModel
-    fun provideFuelViewModel(): FuelViewModel = FuelViewModel(fuelRepository, routeRepository, weatherRepository)
+    fun provideFuelViewModel(): FuelViewModel = fuelViewModel
     fun provideExploreViewModel(): ExploreViewModel = ExploreViewModel(exploreRepository)
     fun provideRidesViewModel(): RidesViewModel = RidesViewModel(ridesRepository)
-    fun provideProfileViewModel(): ProfileViewModel = ProfileViewModel(profileRepository)
+    fun provideProfileViewModel(): ProfileViewModel = profileViewModel
     fun provideWeatherViewModel(): WeatherViewModel = weatherViewModel
     fun provideMapViewModel(): MapViewModel = mapViewModel
     fun provideAiCopilotViewModel(): com.example.motonav.viewmodel.AiCopilotViewModel = aiCopilotViewModel

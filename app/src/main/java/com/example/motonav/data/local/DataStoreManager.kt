@@ -152,4 +152,23 @@ class DataStoreManager(private val context: Context) {
             prefs[KEY_SAVED_RIDES_JSON] = json
         }
     }
+
+    private fun bikesKeyForUser(userId: String): Preferences.Key<String> {
+        val safeId = userId.ifBlank { "guest" }
+        return stringPreferencesKey("saved_bikes_json_$safeId")
+    }
+
+    fun savedBikesFlowForUser(userId: String): Flow<String> {
+        val key = bikesKeyForUser(userId)
+        return context.dataStore.data.map { prefs ->
+            prefs[key] ?: ""
+        }
+    }
+
+    suspend fun setSavedBikesJsonForUser(userId: String, json: String) {
+        val key = bikesKeyForUser(userId)
+        context.dataStore.edit { prefs ->
+            prefs[key] = json
+        }
+    }
 }

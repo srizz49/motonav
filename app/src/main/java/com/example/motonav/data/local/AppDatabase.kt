@@ -10,11 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 object AppDatabase {
 
-    private val initialBikes = listOf(
-        Bike("bike_1", "Royal Enfield", "Himalayan 450", 2024, 30.0, 17.0, engineCc = 452, isDefault = true),
-        Bike("bike_2", "KTM", "390 Adventure", 2023, 28.5, 14.5, engineCc = 373, isDefault = false),
-        Bike("bike_3", "BMW", "G 310 GS", 2023, 32.0, 11.5, engineCc = 313, isDefault = false)
-    )
+    private val initialBikes = emptyList<Bike>()
 
     private val initialScenicPlaces = listOf(
         ScenicPlace(

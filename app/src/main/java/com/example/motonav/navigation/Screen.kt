@@ -1,7 +1,7 @@
 package com.example.motonav.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AltRoute
+import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalGasStation
@@ -23,7 +23,7 @@ sealed class Screen(val route: String, val title: String = "", val icon: ImageVe
     // Dedicated high-performance rider navigation tabs
     object Home : Screen("home", "Home", Icons.Default.Home)
     object Map : Screen("map", "Map", Icons.Default.Map)
-    object Explore : Screen("explore", "Routes", Icons.Default.AltRoute)
+    object Explore : Screen("explore", "Routes", Icons.AutoMirrored.Filled.AltRoute)
     object Settings : Screen("settings", "Settings", Icons.Default.Settings)
     object FuelCalculator : Screen("fuel_calculator", "Fuel AI", Icons.Default.LocalGasStation)
     object RiderProfile : Screen("rider_profile", "Profile", Icons.Default.Person)
@@ -44,6 +44,7 @@ sealed class Screen(val route: String, val title: String = "", val icon: ImageVe
     object FuelStations : Screen("fuel_stations")
     object FuelCostResults : Screen("fuel_cost_results")
     object BikeGarage : Screen("bike_garage")
+    object AddEditBike : Screen("add_edit_bike")
     object Weather : Screen("weather")
     object MyRides : Screen("my_rides")
 

@@ -47,7 +47,9 @@ fun MotonavTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
+            @Suppress("DEPRECATION")
             window.statusBarColor = MotoDarkGrey.toArgb()
+            @Suppress("DEPRECATION")
             window.navigationBarColor = MotoDarkGrey.toArgb()
             val insetsController = WindowCompat.getInsetsController(window, view)
             insetsController.isAppearanceLightStatusBars = false

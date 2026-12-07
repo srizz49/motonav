@@ -116,18 +116,51 @@ fun FuelCalculatorScreen(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = state.selectedBike?.let { "${it.make} ${it.model}" } ?: "Select from Garage",
+                        text = state.selectedBike?.let { "${it.make} ${it.model}" } ?: "No bike in Garage — Tap to add",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                     Text(
-                        text = "Fuel Efficiency: ${state.mileageInput} km/l",
+                        text = state.selectedBike?.let {
+                            "Mileage: ${it.mileageKmpl} km/L • Tank: ${it.fuelTankCapacityLitres} L • ${it.engineCc} cc"
+                        } ?: "Fuel Efficiency: ${state.mileageInput} km/l",
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
                 }
-                Text(text = "Change ➔", fontSize = 12.sp, color = MotoOrange)
+                Text(text = if (state.availableBikes.isEmpty()) "Add ➔" else "Garage ➔", fontSize = 12.sp, color = MotoOrange)
+            }
+        }
+
+        if (state.availableBikes.size > 1) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                state.availableBikes.take(3).forEach { bike ->
+                    val isSelected = state.selectedBike?.id == bike.id
+                    Card(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { viewModel.selectBike(bike) },
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isSelected) MotoOrange.copy(alpha = 0.2f) else MotoCardBackground
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, if (isSelected) MotoOrange else CardBorderColor)
+                    ) {
+                        Text(
+                            text = bike.model,
+                            fontSize = 11.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MotoOrange else TextSecondary,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                        )
+                    }
+                }
             }
         }
 

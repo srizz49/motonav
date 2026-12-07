@@ -42,7 +42,7 @@ fun OsmMapView(
             MapView(context).apply {
                 setTileSource(MapConfig.OSM_STANDARD_TILE_SOURCE)
                 setMultiTouchControls(true)
-                setBuiltInZoomControls(false)
+                zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                 isTilesScaledToDpi = true
                 controller.setZoom(MapConfig.DEFAULT_OVERVIEW_ZOOM)
 

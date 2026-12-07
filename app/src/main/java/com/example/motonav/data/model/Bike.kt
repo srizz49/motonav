@@ -8,5 +8,8 @@ data class Bike(
     val mileageKmpl: Double, // Fuel efficiency in km/l
     val fuelTankCapacityLitres: Double = 15.0,
     val engineCc: Int = 350,
-    val isDefault: Boolean = false
+    val isDefault: Boolean = false,
+    val userId: String = "",
+    val registrationNumber: String = "",
+    val imageUri: String = ""
 )
