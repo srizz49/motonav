@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -51,9 +52,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
 import com.example.motonav.R
 import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.Screen
@@ -82,7 +85,7 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(238.dp)
+                .height(252.dp)
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_hero_full_header),
@@ -95,8 +98,9 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 10.dp, end = 58.dp)
-                    .size(46.dp)
+                    .statusBarsPadding()
+                    .padding(top = 8.dp, end = 58.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -110,8 +114,9 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 10.dp, end = 12.dp)
-                    .size(46.dp)
+                    .statusBarsPadding()
+                    .padding(top = 8.dp, end = 12.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -181,7 +186,7 @@ fun HomeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // 2B. PRIMARY FEATURE CARD: SCENIC ROUTE AI
         Card(
@@ -209,13 +214,10 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(38.dp)
                                     .clip(CircleShape)
                                     .background(Color(0xFF0EA5E9).copy(alpha = 0.2f))
                                     .border(1.dp, Color(0xFF0EA5E9), CircleShape),
@@ -225,54 +227,55 @@ fun HomeScreen(
                                     imageVector = Icons.Default.AutoAwesome,
                                     contentDescription = null,
                                     tint = Color(0xFF0EA5E9),
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "SCENIC ROUTE AI",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White,
-                                        letterSpacing = 1.sp
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(Color(0xFF0EA5E9).copy(alpha = 0.25f))
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                    ) {
-                                        Text(
-                                            text = "MAIN FEATURE",
-                                            fontSize = 8.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = Color(0xFF0EA5E9)
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Discover beautiful motorcycle routes with curves & scenery",
-                                    fontSize = 11.5.sp,
-                                    color = Color(0xFF94A3B8)
-                                )
-                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "SCENIC ROUTE AI",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White,
+                                letterSpacing = 1.sp
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFF0EA5E9).copy(alpha = 0.25f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "MAIN FEATURE",
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF0EA5E9)
+                            )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "Discover beautiful motorcycle routes with curves & natural scenery",
+                        fontSize = 12.sp,
+                        color = Color(0xFF94A3B8),
+                        lineHeight = 16.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("🌲 Nature", fontSize = 11.sp, color = Color(0xFFCBD5E1))
-                            Text("🏍️ Bends & Curves", fontSize = 11.sp, color = Color(0xFFCBD5E1))
+                            Text("•", fontSize = 11.sp, color = Color(0xFF64748B))
+                            Text("🏍️ Bends", fontSize = 11.sp, color = Color(0xFFCBD5E1))
+                            Text("•", fontSize = 11.sp, color = Color(0xFF64748B))
                             Text("⛰️ Hills", fontSize = 11.sp, color = Color(0xFFCBD5E1))
                         }
 
@@ -284,11 +287,11 @@ fun HomeScreen(
                                         listOf(Color(0xFF0EA5E9), Color(0xFF2563EB))
                                     )
                                 )
-                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "EXPLORE SCENIC ROUTE",
+                                    text = "EXPLORE",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -472,7 +475,7 @@ fun HomeScreen(
             contentScale = ContentScale.FillWidth
         )
 
-        Spacer(modifier = Modifier.height(90.dp)) // Space for floating bottom dock
+        Spacer(modifier = Modifier.height(130.dp)) // Extended space so content scrolls completely above floating bottom dock
     }
 }
 
@@ -515,4 +518,16 @@ private fun QuickAccessButton(
             color = Color(0xFF94A3B8)
         )
     }
+}
+
+@Preview
+@Composable
+fun HomeScreenPreview() {
+    val context = LocalContext.current
+    AppModule.init(context.applicationContext)
+    val navController = rememberNavController()
+    HomeScreen(
+        navController = navController,
+        viewModel = AppModule.provideHomeViewModel()
+    )
 }

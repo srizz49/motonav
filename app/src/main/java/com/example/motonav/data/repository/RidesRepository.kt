@@ -1,11 +1,12 @@
 package com.example.motonav.data.repository
 
+import android.util.Log
 import com.example.motonav.data.local.AppDatabase
 import com.example.motonav.data.local.DataStoreManager
 import com.example.motonav.data.model.RideHistory
 import com.example.motonav.data.model.RouteType
-import com.example.motonav.data.remote.ApiClient
-import com.example.motonav.data.remote.MotoNavApiService
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
@@ -15,22 +16,23 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class RidesRepository(
-    private val dataStoreManager: DataStoreManager? = null,
-    private val apiService: MotoNavApiService = ApiClient.apiService
+    private val dataStoreManager: DataStoreManager? = null
 ) {
 
+    private val TAG = "MotoNav.RidesRepo"
     private val _rideHistory = MutableStateFlow<List<RideHistory>>(AppDatabase.rideHistory.value)
     val rideHistory: StateFlow<List<RideHistory>> = _rideHistory.asStateFlow()
     private val gson = Gson()
+    private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
 
     init {
         CoroutineScope(Dispatchers.IO).launch {
-            // 1. Load locally saved rides from DataStore
             if (dataStoreManager != null) {
                 try {
                     val savedJson = dataStoreManager.savedRidesFlow.first()
@@ -43,12 +45,15 @@ class RidesRepository(
                         }
                     }
                 } catch (_: Exception) {}
-            }
 
-            // 2. Sync with remote backend if user is logged in
-            val currentUserId = dataStoreManager?.userIdFlow?.first() ?: ""
-            if (currentUserId.isNotBlank()) {
-                refreshRides(currentUserId)
+                dataStoreManager.userIdFlow.collect { uid ->
+                    if (uid.isNotBlank()) {
+                        refreshRides(uid)
+                    } else {
+                        AppDatabase.setRideHistory(emptyList())
+                        _rideHistory.value = emptyList()
+                    }
+                }
             }
         }
     }
@@ -58,14 +63,38 @@ class RidesRepository(
         if (resolvedUserId.isBlank()) return
 
         try {
-            val response = apiService.getRideHistory(resolvedUserId)
-            if (response.isSuccessful && response.body()?.data != null) {
-                val rides = response.body()!!.data!!
+            val snapshot = firestore.collection("users")
+                .document(resolvedUserId)
+                .collection("rides")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .get()
+                .await()
+
+            val rides = snapshot.documents.mapNotNull { doc ->
+                val title = doc.getString("title") ?: return@mapNotNull null
+                val typeStr = doc.getString("routeType") ?: "FASTEST"
+                val routeType = try { RouteType.valueOf(typeStr) } catch (_: Exception) { RouteType.FASTEST }
+                RideHistory(
+                    id = doc.getString("id") ?: doc.id,
+                    title = title,
+                    date = doc.getString("date") ?: "",
+                    distanceKm = doc.getDouble("distanceKm") ?: 0.0,
+                    durationMinutes = doc.getLong("durationMinutes")?.toInt() ?: 0,
+                    avgSpeedKmh = doc.getDouble("avgSpeedKmh") ?: 0.0,
+                    fuelCostInr = doc.getDouble("fuelCostInr") ?: 0.0,
+                    routeType = routeType,
+                    bikeModel = doc.getString("bikeModel") ?: "Motorcycle"
+                )
+            }
+
+            if (rides.isNotEmpty()) {
                 _rideHistory.value = rides
                 AppDatabase.setRideHistory(rides)
                 persistLocally(rides)
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Log.w(TAG, "Firestore refreshRides warning: ${e.message}")
+        }
     }
 
     private suspend fun persistLocally(rides: List<RideHistory>) {
@@ -94,8 +123,9 @@ class RidesRepository(
             Math.round(raw * 10) / 10.0
         } else 0.0
 
+        val nowMs = System.currentTimeMillis()
         val newRide = RideHistory(
-            id = "ride_${System.currentTimeMillis()}",
+            id = "ride_$nowMs",
             title = title,
             date = todayStr,
             distanceKm = Math.round(distanceKm * 10) / 10.0,
@@ -113,17 +143,27 @@ class RidesRepository(
 
         if (resolvedUserId.isNotBlank()) {
             try {
-                val body = mapOf(
-                    "title" to title,
-                    "distanceKm" to distanceKm,
-                    "durationMinutes" to durationMinutes,
-                    "fuelCostInr" to fuelCostInr,
-                    "routeType" to routeType.name,
-                    "bikeModel" to bikeModel
+                val rideMap = hashMapOf(
+                    "id" to newRide.id,
+                    "title" to newRide.title,
+                    "date" to newRide.date,
+                    "distanceKm" to newRide.distanceKm,
+                    "durationMinutes" to newRide.durationMinutes,
+                    "avgSpeedKmh" to newRide.avgSpeedKmh,
+                    "fuelCostInr" to newRide.fuelCostInr,
+                    "routeType" to newRide.routeType.name,
+                    "bikeModel" to newRide.bikeModel,
+                    "createdAt" to nowMs
                 )
-                apiService.recordRide(resolvedUserId, body)
-                refreshRides(resolvedUserId)
-            } catch (_: Exception) {}
+                firestore.collection("users")
+                    .document(resolvedUserId)
+                    .collection("rides")
+                    .document(newRide.id)
+                    .set(rideMap)
+                    .await()
+            } catch (e: Exception) {
+                Log.w(TAG, "Firestore saveCompletedRide warning: ${e.message}")
+            }
         }
 
         return newRide

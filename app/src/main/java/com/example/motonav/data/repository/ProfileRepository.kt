@@ -5,8 +5,7 @@ import com.example.motonav.data.local.AppDatabase
 import com.example.motonav.data.local.DataStoreManager
 import com.example.motonav.data.model.Bike
 import com.example.motonav.data.model.User
-import com.example.motonav.data.remote.ApiClient
-import com.example.motonav.data.remote.MotoNavApiService
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
@@ -18,15 +17,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.tasks.await
 
 class ProfileRepository(
-    private val dataStoreManager: DataStoreManager? = null,
-    private val apiService: MotoNavApiService = ApiClient.apiService
+    private val dataStoreManager: DataStoreManager? = null
 ) {
 
     private val TAG = "MotoNav.ProfileRepo"
     private val gson = Gson()
     private val bikesMutex = Mutex()
+    private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
 
     private val _user = MutableStateFlow(User())
     val user: StateFlow<User> = _user.asStateFlow()
@@ -79,7 +79,6 @@ class ProfileRepository(
             val scoped = loaded.map { if (it.userId.isBlank()) it.copy(userId = userId) else it }
             _bikes.value = scoped
             AppDatabase.setBikes(scoped)
-            Log.d(TAG, "Loaded ${scoped.size} local bikes for userId=$userId")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to parse local bikes for userId=$userId: ${e.message}")
             _bikes.value = emptyList()
@@ -92,7 +91,6 @@ class ProfileRepository(
     private suspend fun persistLocalBikesForUser(userId: String, bikesList: List<Bike>) {
         val json = gson.toJson(bikesList)
         dataStoreManager?.setSavedBikesJsonForUser(userId, json)
-        Log.d(TAG, "Persisted ${bikesList.size} bikes for userId=$userId")
     }
 
     fun setUser(user: User) {
@@ -103,11 +101,22 @@ class ProfileRepository(
         val uid = resolveUserId(userId)
         if (uid == "guest") return
         try {
-            val response = apiService.getProfile(uid)
-            if (response.isSuccessful && response.body()?.data != null) {
-                _user.value = response.body()!!.data!!
+            val doc = firestore.collection("users").document(uid).get().await()
+            if (doc.exists()) {
+                _user.value = _user.value.copy(
+                    id = uid,
+                    name = doc.getString("name") ?: _user.value.name,
+                    email = doc.getString("email") ?: _user.value.email,
+                    profileImageUri = doc.getString("profileImageUri"),
+                    bio = doc.getString("bio") ?: _user.value.bio,
+                    memberSince = doc.getString("memberSince") ?: _user.value.memberSince,
+                    totalRidesCount = (doc.getLong("totalRidesCount") ?: 0L).toInt(),
+                    totalDistanceKm = doc.getDouble("totalDistanceKm") ?: 0.0
+                )
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Log.w(TAG, "Firestore refreshProfile error: ${e.message}")
+        }
     }
 
     suspend fun refreshBikes(userId: String = _user.value.id) {
@@ -117,30 +126,39 @@ class ProfileRepository(
             loadLocalBikesForUser(uid)
             if (uid != "guest") {
                 try {
-                    val response = apiService.getBikes(uid)
-                    if (response.isSuccessful && response.body()?.data != null) {
-                        val remoteBikes = response.body()!!.data!!.map { it.copy(userId = uid) }
-                        if (remoteBikes.isNotEmpty()) {
-                            bikesMutex.withLock {
-                                // Merge local and remote by id, preferring local details like imageUri/registration
-                                val localById = _bikes.value.associateBy { it.id }
-                                val merged = (remoteBikes.map { remote ->
-                                    val local = localById[remote.id]
-                                    if (local != null) {
-                                        remote.copy(
-                                            registrationNumber = remote.registrationNumber.ifBlank { local.registrationNumber },
-                                            imageUri = remote.imageUri.ifBlank { local.imageUri }
-                                        )
-                                    } else remote
-                                } + _bikes.value.filter { l -> remoteBikes.none { r -> r.id == l.id } })
-                                _bikes.value = merged
-                                AppDatabase.setBikes(merged)
-                                persistLocalBikesForUser(uid, merged)
-                            }
+                    val snapshot = firestore.collection("users")
+                        .document(uid)
+                        .collection("bikes")
+                        .get()
+                        .await()
+
+                    val remoteBikes = snapshot.documents.mapNotNull { doc ->
+                        val make = doc.getString("make") ?: return@mapNotNull null
+                        val model = doc.getString("model") ?: return@mapNotNull null
+                        Bike(
+                            id = doc.getString("id") ?: doc.id,
+                            make = make,
+                            model = model,
+                            year = doc.getLong("year")?.toInt(),
+                            mileageKmpl = doc.getDouble("mileageKmpl") ?: 30.0,
+                            fuelTankCapacityLitres = doc.getDouble("fuelTankCapacityLitres") ?: 15.0,
+                            engineCc = doc.getLong("engineCc")?.toInt() ?: 350,
+                            isDefault = doc.getBoolean("isDefault") ?: false,
+                            userId = uid,
+                            registrationNumber = doc.getString("registrationNumber") ?: "",
+                            imageUri = doc.getString("imageUri") ?: ""
+                        )
+                    }
+
+                    if (remoteBikes.isNotEmpty()) {
+                        bikesMutex.withLock {
+                            _bikes.value = remoteBikes
+                            AppDatabase.setBikes(remoteBikes)
+                            persistLocalBikesForUser(uid, remoteBikes)
                         }
                     }
-                } catch (_: Exception) {
-                    // Offline or local server unreachable: local DataStore remains source of truth
+                } catch (e: Exception) {
+                    Log.w(TAG, "Firestore refreshBikes fallback to local: ${e.message}")
                 }
             }
         } finally {
@@ -153,7 +171,7 @@ class ProfileRepository(
         val scopedBike = bike.copy(userId = uid)
 
         return try {
-            val finalBike = bikesMutex.withLock {
+            val updatedList = bikesMutex.withLock {
                 val current = _bikes.value.toMutableList()
                 val existingIdx = current.indexOfFirst { it.id == scopedBike.id }
                 val shouldBeDefault = scopedBike.isDefault || (current.isEmpty() && existingIdx == -1)
@@ -171,7 +189,6 @@ class ProfileRepository(
                     current.add(normalizedBike)
                 }
 
-                // Guarantee at least one default bike if list is non-empty
                 if (current.isNotEmpty() && current.none { it.isDefault }) {
                     current[0] = current[0].copy(isDefault = true)
                 }
@@ -179,15 +196,37 @@ class ProfileRepository(
                 _bikes.value = current
                 AppDatabase.setBikes(current)
                 persistLocalBikesForUser(uid, current)
-                normalizedBike
+                current.toList()
             }
 
             if (uid != "guest") {
                 try {
-                    apiService.addBike(uid, finalBike)
-                } catch (_: Exception) {}
+                    val bikesCol = firestore.collection("users").document(uid).collection("bikes")
+                    val batch = firestore.batch()
+                    for (b in updatedList) {
+                        val data = hashMapOf(
+                            "id" to b.id,
+                            "userId" to uid,
+                            "make" to b.make,
+                            "model" to b.model,
+                            "year" to b.year,
+                            "mileageKmpl" to b.mileageKmpl,
+                            "fuelTankCapacityLitres" to b.fuelTankCapacityLitres,
+                            "engineCc" to b.engineCc,
+                            "isDefault" to b.isDefault,
+                            "registrationNumber" to b.registrationNumber,
+                            "imageUri" to b.imageUri
+                        )
+                        batch.set(bikesCol.document(b.id), data)
+                    }
+                    batch.commit().await()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Firestore bike save warning: ${e.message}")
+                }
             }
-            Result.success(finalBike)
+
+            val savedBike = updatedList.first { it.id == scopedBike.id }
+            Result.success(savedBike)
         } catch (e: Exception) {
             Log.e(TAG, "Error saving bike: ${e.message}", e)
             Result.failure(e)
@@ -201,7 +240,7 @@ class ProfileRepository(
     suspend fun deleteBike(bikeId: String, userId: String = _user.value.id): Result<Unit> {
         val uid = resolveUserId(userId)
         return try {
-            bikesMutex.withLock {
+            val remaining = bikesMutex.withLock {
                 val updated = _bikes.value.filterNot { it.id == bikeId }.toMutableList()
                 if (updated.isNotEmpty() && updated.none { it.isDefault }) {
                     updated[0] = updated[0].copy(isDefault = true)
@@ -209,12 +248,19 @@ class ProfileRepository(
                 _bikes.value = updated
                 AppDatabase.setBikes(updated)
                 persistLocalBikesForUser(uid, updated)
+                updated.toList()
             }
 
             if (uid != "guest") {
                 try {
-                    apiService.deleteBike(uid, bikeId)
-                } catch (_: Exception) {}
+                    val bikesCol = firestore.collection("users").document(uid).collection("bikes")
+                    bikesCol.document(bikeId).delete().await()
+                    remaining.firstOrNull { it.isDefault }?.let { def ->
+                        bikesCol.document(def.id).update("isDefault", true).await()
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Firestore bike delete warning: ${e.message}")
+                }
             }
             Result.success(Unit)
         } catch (e: Exception) {
@@ -226,13 +272,24 @@ class ProfileRepository(
     suspend fun setDefaultBike(bikeId: String, userId: String = _user.value.id): Result<Unit> {
         val uid = resolveUserId(userId)
         return try {
-            bikesMutex.withLock {
+            val updatedList = bikesMutex.withLock {
                 val updated = _bikes.value.map { it.copy(isDefault = it.id == bikeId) }
                 _bikes.value = updated
                 AppDatabase.setBikes(updated)
                 persistLocalBikesForUser(uid, updated)
+                updated
             }
             dataStoreManager?.setDefaultBikeId(bikeId)
+            if (uid != "guest") {
+                try {
+                    val bikesCol = firestore.collection("users").document(uid).collection("bikes")
+                    val batch = firestore.batch()
+                    for (b in updatedList) {
+                        batch.update(bikesCol.document(b.id), "isDefault", b.isDefault)
+                    }
+                    batch.commit().await()
+                } catch (_: Exception) {}
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -242,8 +299,10 @@ class ProfileRepository(
     suspend fun updateUserBio(bio: String, userId: String = _user.value.id) {
         val uid = resolveUserId(userId)
         _user.value = _user.value.copy(bio = bio)
-        try {
-            apiService.updateProfile(mapOf("id" to uid, "bio" to bio))
-        } catch (_: Exception) {}
+        if (uid != "guest") {
+            try {
+                firestore.collection("users").document(uid).update("bio", bio).await()
+            } catch (_: Exception) {}
+        }
     }
 }

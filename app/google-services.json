@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "860226394761",
+    "project_id": "motonav-412f3",
+    "storage_bucket": "motonav-412f3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:860226394761:android:d7bc44f9261dbdc3608458",
+        "android_client_info": {
+          "package_name": "com.example.motonav"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQ7yVFcN7htcsMc8yfIDuTONK3idEvHmo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
