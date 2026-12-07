@@ -122,8 +122,8 @@ export const CopilotPage: React.FC = () => {
     <div className="space-y-4 max-w-4xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#F1F5F9]">MotoNav AI Copilot</h1>
-          <p className="text-sm text-[#94A3B8] mt-0.5">
+          <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">MotoNav AI Copilot</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
             Context-aware assistant using your real Garage, Fuel &amp; Trip data
           </p>
         </div>
@@ -139,7 +139,7 @@ export const CopilotPage: React.FC = () => {
           <button
             key={p}
             onClick={() => handleSend(p)}
-            className="px-3 py-1.5 rounded-xl bg-[#131F33] border border-[#1E3250] hover:border-[#3B82F6] text-xs text-[#94A3B8] hover:text-[#F1F5F9] transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-[var(--accent)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             {p}
           </button>
@@ -159,8 +159,8 @@ export const CopilotPage: React.FC = () => {
               <div
                 className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                   m.role === 'user'
-                    ? 'bg-[#3B82F6] text-white'
-                    : 'bg-[#1A2B47] text-[#60A5FA] border border-[#1E3250]'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-[var(--glow-shadow)]'
+                    : 'bg-[var(--bg-elevated)] text-[var(--accent-bright)] border border-[var(--border-color)]'
                 }`}
               >
                 {m.role === 'user' ? (
@@ -172,8 +172,8 @@ export const CopilotPage: React.FC = () => {
               <div
                 className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-[#3B82F6] text-white'
-                    : 'bg-[#181B22] border border-[#1E3250] text-[#F1F5F9]'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-[var(--glow-shadow)]'
+                    : 'bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-primary)]'
                 }`}
               >
                 {m.text}
@@ -181,7 +181,7 @@ export const CopilotPage: React.FC = () => {
             </div>
           ))}
           {isThinking && (
-            <p className="text-xs text-[#94A3B8] pl-11">Copilot is thinking...</p>
+            <p className="text-xs text-[var(--text-secondary)] pl-11">Copilot is thinking...</p>
           )}
         </CardContent>
 
@@ -190,14 +190,14 @@ export const CopilotPage: React.FC = () => {
             e.preventDefault();
             handleSend();
           }}
-          className="p-4 border-t border-[#1E3250] flex items-center gap-2"
+          className="p-4 border-t border-[var(--border-color)] flex items-center gap-2"
         >
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask anything about your ride, fuel, or motorcycle..."
-            className="flex-1 rounded-xl bg-[#181B22] border border-[#1E3250] focus:border-[#3B82F6] px-4 py-2.5 text-sm text-[#F1F5F9] placeholder-[#64748B] outline-none"
+            className="flex-1 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] focus:border-[var(--accent)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none"
           />
           <Button type="submit" isLoading={isThinking} leftIcon={<Send className="w-4 h-4" />}>
             Send

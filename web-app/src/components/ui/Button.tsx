@@ -12,11 +12,15 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'bg-[#3B82F6] hover:bg-[#2563EB] text-white border border-transparent shadow-sm',
-  secondary: 'bg-[#1A2B47] hover:bg-[#22385C] text-[#F1F5F9] border border-[#1E3250]',
-  outline: 'bg-transparent hover:bg-[#1A2B47]/60 text-[#60A5FA] border border-[#1E3250] hover:border-[#3B82F6]',
+  primary:
+    'bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--on-accent)] border border-[var(--border-glow)] shadow-[var(--glow-shadow)]',
+  secondary:
+    'bg-[var(--bg-elevated)] hover:bg-[var(--accent-soft)] text-[var(--text-primary)] border border-[var(--border-color)]',
+  outline:
+    'bg-transparent hover:bg-[var(--accent-soft)] text-[var(--text-primary)] border border-[var(--border-color)] hover:border-[var(--border-glow)] hover:shadow-[var(--glow-shadow)]',
   danger: 'bg-[#EF4444] hover:bg-red-600 text-white border border-transparent',
-  ghost: 'bg-transparent hover:bg-[#1E222A] text-[#94A3B8] hover:text-[#F1F5F9] border border-transparent',
+  ghost:
+    'bg-transparent hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent',
 };
 
 const sizeClasses: Record<Size, string> = {

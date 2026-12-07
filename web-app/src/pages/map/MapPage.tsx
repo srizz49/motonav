@@ -126,8 +126,8 @@ export const MapPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#F1F5F9]">Live Map &amp; Navigation</h1>
-          <p className="text-sm text-[#94A3B8] mt-0.5">
+          <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">Live Map &amp; Navigation</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
             Real OpenStreetMap tiles, Nominatim search &amp; OSRM road routing
           </p>
         </div>
@@ -160,28 +160,28 @@ export const MapPage: React.FC = () => {
       {/* Search Box */}
       <div className="relative">
         <div className="relative">
-          <Search className="w-4 h-4 text-[#94A3B8] absolute left-4 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search destination (city, landmark, mountain pass)..."
-            className="w-full rounded-xl bg-[#131F33] border border-[#1E3250] focus:border-[#3B82F6] text-sm text-[#F1F5F9] placeholder-[#64748B] pl-11 pr-4 py-3.5 outline-none"
+            className="w-full rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] focus:border-[var(--accent)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] pl-11 pr-4 py-3.5 outline-none"
           />
           {isSearching && (
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[#60A5FA]">
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[var(--accent-bright)]">
               Searching...
             </span>
           )}
         </div>
 
         {results.length > 0 && (
-          <div className="absolute z-20 mt-1.5 w-full rounded-xl border border-[#1E3250] bg-[#131F33] shadow-2xl divide-y divide-[#1E3250]">
+          <div className="absolute z-20 mt-1.5 w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl divide-y divide-[var(--border-color)]">
             {results.map((place) => (
               <button
                 key={place.place_id}
                 onClick={() => handleSelectPlace(place)}
-                className="w-full text-left px-4 py-3 text-sm text-[#F1F5F9] hover:bg-[#1A2B47] transition-colors cursor-pointer"
+                className="w-full text-left px-4 py-3 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
               >
                 {place.display_name}
               </button>
@@ -196,7 +196,7 @@ export const MapPage: React.FC = () => {
             center={gpsLocation}
             destination={destCoord}
             primaryPolyline={activeRoute?.polyline || []}
-            className="h-[460px] w-full rounded-2xl overflow-hidden border border-[#1E3250] z-0"
+            className="h-[460px] w-full rounded-2xl overflow-hidden border border-[var(--border-color)] z-0"
           />
         </div>
 
@@ -210,15 +210,15 @@ export const MapPage: React.FC = () => {
             {activeRoute ? (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl bg-[#181B22] border border-[#1E3250]">
-                    <p className="text-[11px] text-[#94A3B8]">Distance</p>
-                    <p className="text-lg font-extrabold text-[#F1F5F9]">
+                  <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)]">
+                    <p className="text-[11px] text-[var(--text-secondary)]">Distance</p>
+                    <p className="text-lg font-extrabold text-[var(--text-primary)]">
                       {activeRoute.distanceKm} km
                     </p>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#181B22] border border-[#1E3250]">
-                    <p className="text-[11px] text-[#94A3B8]">Est. Time</p>
-                    <p className="text-lg font-extrabold text-[#60A5FA]">
+                  <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)]">
+                    <p className="text-[11px] text-[var(--text-secondary)]">Est. Time</p>
+                    <p className="text-lg font-extrabold text-[var(--accent-bright)]">
                       {activeRoute.durationMins} min
                     </p>
                   </div>
@@ -228,10 +228,10 @@ export const MapPage: React.FC = () => {
                   {activeRoute.steps.slice(0, 12).map((s, idx) => (
                     <div
                       key={idx}
-                      className="p-2.5 rounded-xl bg-[#181B22] border border-[#1E3250] text-xs flex justify-between gap-2"
+                      className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] text-xs flex justify-between gap-2"
                     >
-                      <span className="text-[#F1F5F9] capitalize">{s.instruction}</span>
-                      <span className="text-[#94A3B8] shrink-0">{s.distanceM} m</span>
+                      <span className="text-[var(--text-primary)] capitalize">{s.instruction}</span>
+                      <span className="text-[var(--text-secondary)] shrink-0">{s.distanceM} m</span>
                     </div>
                   ))}
                 </div>
@@ -245,7 +245,7 @@ export const MapPage: React.FC = () => {
                 </Button>
               </>
             ) : (
-              <p className="text-sm text-[#94A3B8]">
+              <p className="text-sm text-[var(--text-secondary)]">
                 Search and select a destination above to calculate a real OpenStreetMap road route from your GPS location.
               </p>
             )}

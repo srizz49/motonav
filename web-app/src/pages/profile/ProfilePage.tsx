@@ -89,8 +89,8 @@ export const ProfilePage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#F1F5F9]">Rider Profile</h1>
-        <p className="text-sm text-[#94A3B8] mt-0.5">
+        <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">Rider Profile</h1>
+        <p className="text-sm text-[var(--text-secondary)] mt-0.5">
           {user?.email} • Member since {user?.memberSince || '2025'}
         </p>
       </div>
@@ -138,18 +138,18 @@ export const ProfilePage: React.FC = () => {
             </form>
             <div className="space-y-2">
               {contacts.length === 0 ? (
-                <p className="text-xs text-[#94A3B8]">No emergency contacts added yet.</p>
+                <p className="text-xs text-[var(--text-secondary)]">No emergency contacts added yet.</p>
               ) : (
                 contacts.map((c) => (
                   <div
                     key={c.id}
-                    className="p-3 rounded-xl bg-[#181B22] border border-[#1E3250] flex items-center justify-between text-xs"
+                    className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] flex items-center justify-between text-xs"
                   >
                     <div>
-                      <p className="font-bold text-[#F1F5F9]">{c.contact_name}</p>
-                      <p className="text-[#94A3B8]">{c.relationship || 'Contact'}</p>
+                      <p className="font-bold text-[var(--text-primary)]">{c.contact_name}</p>
+                      <p className="text-[var(--text-secondary)]">{c.relationship || 'Contact'}</p>
                     </div>
-                    <span className="text-[#60A5FA] flex items-center gap-1 font-semibold">
+                    <span className="text-[var(--accent-bright)] flex items-center gap-1 font-semibold">
                       <Phone className="w-3.5 h-3.5" /> {c.phone_number}
                     </span>
                   </div>
@@ -165,7 +165,7 @@ export const ProfilePage: React.FC = () => {
         <CardHeader
           title="Group Rides"
           subtitle="Community tours from group_rides"
-          action={<Users className="w-5 h-5 text-[#3B82F6]" />}
+          action={<Users className="w-5 h-5 text-[var(--accent)]" />}
         />
         <CardContent className="space-y-4">
           <form onSubmit={handleCreateGroup} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -177,10 +177,10 @@ export const ProfilePage: React.FC = () => {
           </form>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {groups.map((g) => (
-              <div key={g.id} className="p-4 rounded-xl bg-[#181B22] border border-[#1E3250] space-y-1">
-                <p className="font-bold text-sm text-[#F1F5F9]">{g.title}</p>
-                <p className="text-xs text-[#60A5FA]">{g.destination}</p>
-                <p className="text-xs text-[#94A3B8]">
+              <div key={g.id} className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] space-y-1">
+                <p className="font-bold text-sm text-[var(--text-primary)]">{g.title}</p>
+                <p className="text-xs text-[var(--accent-bright)]">{g.destination}</p>
+                <p className="text-xs text-[var(--text-secondary)]">
                   {g.ride_date} • {g.current_riders}/{g.max_riders} riders
                 </p>
               </div>

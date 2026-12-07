@@ -26,8 +26,6 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -38,13 +36,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.data.model.RouteType
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.CardBorderColor
+import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.MotoLightGreyGlow
+import com.example.motonav.ui.theme.MotoOnAccent
+import com.example.motonav.ui.theme.MotoSurfaceVariant
+import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.TextSecondary
+import com.example.motonav.ui.theme.motoLightGlow
 import com.example.motonav.viewmodel.RidesViewModel
 import kotlin.math.roundToInt
 
@@ -55,17 +62,15 @@ fun MyRidesScreen(
 ) {
     val rideList by viewModel.rideHistory.collectAsState()
 
-    // Real dynamic totals calculated directly from actual recorded rides
     val totalDistanceKm = (rideList.sumOf { it.distanceKm } * 10).roundToInt() / 10.0
     val completedTripsCount = rideList.size
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B0E14))
+            .background(MotoDarkBackground)
             .padding(16.dp)
     ) {
-        // Top Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -76,7 +81,7 @@ fun MyRidesScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
-                    tint = Color.White
+                    tint = TextPrimary
                 )
             }
             Spacer(modifier = Modifier.width(6.dp))
@@ -84,18 +89,19 @@ fun MyRidesScreen(
                 text = "My Trips & Ride History",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = TextPrimary
             )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Total Lifetime Summary Card (Real-Time Dynamic Stats)
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .motoLightGlow(RoundedCornerShape(18.dp), elevation = 10.dp),
             shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF131D2E),
-            border = BorderStroke(1.dp, Color(0xFF1E3554))
+            color = MotoCardBackground,
+            border = BorderStroke(1.dp, CardBorderColor)
         ) {
             Row(
                 modifier = Modifier.padding(18.dp),
@@ -107,14 +113,14 @@ fun MyRidesScreen(
                         text = "TOTAL RIDING DISTANCE",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF94A3B8)
+                        color = TextSecondary
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = if (totalDistanceKm >= 1000) "%,.1f km".format(totalDistanceKm) else "$totalDistanceKm km",
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF38BDF8)
+                        color = MotoLightGreyGlow
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -122,14 +128,14 @@ fun MyRidesScreen(
                         text = "COMPLETED RIDES",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF94A3B8)
+                        color = TextSecondary
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "$completedTripsCount ${if (completedTripsCount == 1) "Trip" else "Trips"}",
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = TextPrimary
                     )
                 }
             }
@@ -141,12 +147,11 @@ fun MyRidesScreen(
             text = "Completed Rides",
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = TextPrimary
         )
         Spacer(modifier = Modifier.height(10.dp))
 
         if (rideList.isEmpty()) {
-            // Clean empty state with action to start riding
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -154,10 +159,12 @@ fun MyRidesScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(0.9f),
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f)
+                        .motoLightGlow(RoundedCornerShape(18.dp), elevation = 10.dp),
                     shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFF131D2E),
-                    border = BorderStroke(1.dp, Color(0xFF1E3554))
+                    color = MotoCardBackground,
+                    border = BorderStroke(1.dp, CardBorderColor)
                 ) {
                     Column(
                         modifier = Modifier.padding(24.dp),
@@ -167,13 +174,13 @@ fun MyRidesScreen(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF182842)),
+                                .background(MotoSurfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Navigation,
                                 contentDescription = null,
-                                tint = Color(0xFF38BDF8),
+                                tint = MotoLightGreyGlow,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
@@ -184,7 +191,7 @@ fun MyRidesScreen(
                             text = "No trips recorded yet",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = TextPrimary
                         )
 
                         Spacer(modifier = Modifier.height(6.dp))
@@ -192,19 +199,19 @@ fun MyRidesScreen(
                         Text(
                             text = "Start a real-time ride on the map. Your actual GPS distance, duration, speed, and fuel savings will be tracked automatically without mock data.",
                             fontSize = 13.sp,
-                            color = Color(0xFF94A3B8),
+                            color = TextSecondary,
                             lineHeight = 18.sp,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
 
                         Spacer(modifier = Modifier.height(18.dp))
 
                         Button(
                             onClick = { navController.navigate(Screen.Map.route) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                            colors = ButtonDefaults.buttonColors(containerColor = MotoLightGreyGlow),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Open Map & Ride", fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("Open Map & Ride", fontWeight = FontWeight.Bold, color = MotoOnAccent)
                         }
                     }
                 }
@@ -218,8 +225,8 @@ fun MyRidesScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF131D2E),
-                        border = BorderStroke(1.dp, Color(0xFF1E3554))
+                        color = MotoCardBackground,
+                        border = BorderStroke(1.dp, CardBorderColor)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
@@ -231,13 +238,13 @@ fun MyRidesScreen(
                                     text = ride.title,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = TextPrimary
                                 )
                                 Text(
-                                    text = if (ride.routeType == RouteType.FASTEST) "Fastest" else "Standard",
+                                    text = if (ride.routeType == RouteType.FASTEST) "Fastest" else "Scenic",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF38BDF8)
+                                    color = MotoLightGreyGlow
                                 )
                             }
 
@@ -246,14 +253,14 @@ fun MyRidesScreen(
                                 Icon(
                                     Icons.Default.CalendarToday,
                                     contentDescription = null,
-                                    tint = Color(0xFF94A3B8),
+                                    tint = TextSecondary,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "${ride.date} • ${ride.bikeModel}",
                                     fontSize = 12.sp,
-                                    color = Color(0xFF94A3B8)
+                                    color = TextSecondary
                                 )
                             }
 
@@ -267,7 +274,7 @@ fun MyRidesScreen(
                                     Icon(
                                         Icons.Default.TwoWheeler,
                                         contentDescription = null,
-                                        tint = Color(0xFF38BDF8),
+                                        tint = MotoLightGreyGlow,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -275,28 +282,28 @@ fun MyRidesScreen(
                                         text = "${ride.distanceKm} km",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        color = TextPrimary
                                     )
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         Icons.Default.Speed,
                                         contentDescription = null,
-                                        tint = Color(0xFF94A3B8),
+                                        tint = TextSecondary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "${ride.avgSpeedKmh} km/h avg",
                                         fontSize = 13.5.sp,
-                                        color = Color(0xFF94A3B8)
+                                        color = TextSecondary
                                     )
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         Icons.Default.LocalGasStation,
                                         contentDescription = null,
-                                        tint = Color(0xFF38BDF8),
+                                        tint = MotoLightGreyGlow,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -304,7 +311,7 @@ fun MyRidesScreen(
                                         text = "₹${ride.fuelCostInr}",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF38BDF8)
+                                        color = MotoLightGreyGlow
                                     )
                                 }
                             }

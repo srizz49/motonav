@@ -32,18 +32,18 @@ export const Dialog: React.FC<DialogProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
       <div
-        className={`w-full ${maxWidthClass} rounded-2xl border border-[#1E3250] bg-[#131F33] shadow-2xl overflow-hidden`}
+        className={`w-full ${maxWidthClass} rounded-2xl border border-[var(--border-glow)] bg-[var(--bg-surface)] shadow-[var(--glow-shadow-lg)] overflow-hidden`}
         role="dialog"
         aria-modal="true"
       >
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[#1E3250] bg-[#0D1524]">
+        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[var(--border-color)] bg-[var(--bg-deep)]">
           <div>
-            <h2 className="text-base font-bold text-[#F1F5F9]">{title}</h2>
-            {subtitle && <p className="text-xs text-[#94A3B8] mt-0.5">{subtitle}</p>}
+            <h2 className="text-base font-bold text-[var(--text-primary)]">{title}</h2>
+            {subtitle && <p className="text-xs text-[var(--text-secondary)] mt-0.5">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#1A2B47] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
@@ -75,7 +75,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   isLoading = false,
 }) => (
   <Dialog open={open} onClose={onClose} title={title} maxWidthClass="max-w-md">
-    <p className="text-sm text-[#94A3B8] leading-relaxed">{message}</p>
+    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{message}</p>
     <div className="flex items-center justify-end gap-3 mt-6">
       <Button variant="ghost" onClick={onClose} disabled={isLoading}>
         Cancel

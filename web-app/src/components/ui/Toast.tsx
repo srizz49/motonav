@@ -41,25 +41,25 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             ) : t.type === 'error' ? (
               <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0" />
             ) : (
-              <Info className="w-4 h-4 text-[#3B82F6] shrink-0" />
+              <Info className="w-4 h-4 text-[var(--accent)] shrink-0" />
             );
           const border =
             t.type === 'success'
               ? 'border-[#10B981]/40'
               : t.type === 'error'
               ? 'border-[#EF4444]/40'
-              : 'border-[#3B82F6]/40';
+              : 'border-[var(--border-glow)]';
 
           return (
             <div
               key={t.id}
-              className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl bg-[#131F33] border ${border} shadow-xl text-sm text-[#F1F5F9]`}
+              className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl bg-[var(--bg-surface)] border ${border} shadow-[var(--glow-shadow)] text-sm text-[var(--text-primary)]`}
             >
               {icon}
               <span className="flex-1">{t.message}</span>
               <button
                 onClick={() => dismiss(t.id)}
-                className="text-[#94A3B8] hover:text-[#F1F5F9] cursor-pointer"
+                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                 aria-label="Dismiss notification"
               >
                 <X className="w-4 h-4" />

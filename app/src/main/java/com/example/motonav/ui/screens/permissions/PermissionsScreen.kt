@@ -34,10 +34,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 
 @Composable
@@ -97,11 +102,12 @@ fun PermissionsScreen(navController: NavController) {
                     onClick = { navController.navigate(Screen.SignUp.route) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp),
+                        .height(54.dp)
+                        .motoLightGlow(RoundedCornerShape(12.dp)),
                     colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(text = "Grant & Continue", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(text = "Grant & Continue", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

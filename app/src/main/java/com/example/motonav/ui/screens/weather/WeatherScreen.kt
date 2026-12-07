@@ -52,12 +52,19 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.example.motonav.di.AppModule
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.BorderColor
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoSurfaceVariant
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.WeatherViewModel
 
@@ -163,7 +170,7 @@ fun WeatherScreen(
                     Icon(
                         Icons.Default.GpsFixed,
                         contentDescription = null,
-                        tint = if (state.activeTab == "MY_LOCATION") Color.White else TextSecondary,
+                        tint = if (state.activeTab == "MY_LOCATION") MotoOnAccent else TextSecondary,
                         modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -171,7 +178,7 @@ fun WeatherScreen(
                         text = "My Location",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (state.activeTab == "MY_LOCATION") Color.White else TextSecondary
+                        color = if (state.activeTab == "MY_LOCATION") MotoOnAccent else TextSecondary
                     )
                 }
             }
@@ -191,7 +198,7 @@ fun WeatherScreen(
                     text = "🏁 Destination",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (state.activeTab == "DESTINATION") Color.White else TextSecondary
+                    color = if (state.activeTab == "DESTINATION") MotoOnAccent else TextSecondary
                 )
             }
         }

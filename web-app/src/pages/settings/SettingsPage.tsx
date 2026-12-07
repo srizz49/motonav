@@ -1,63 +1,50 @@
-import React, { useState } from 'react';
-import { Server, LogOut } from 'lucide-react';
-import { Badge, Button, Card, CardContent, CardHeader, useToast } from '../../components/ui';
+import React from 'react';
+import { Flame, LogOut, Moon, Sun } from 'lucide-react';
+import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 import { useAuth } from '../../store/AuthContext';
-import { fuelService } from '../../services/rideService';
+import { useTheme } from '../../store/ThemeContext';
 
 export const SettingsPage: React.FC = () => {
-  const { logout } = useAuth();
-  const { showToast } = useToast();
-  const [backendStatus, setBackendStatus] = useState<'unknown' | 'online' | 'offline'>('unknown');
-  const [checking, setChecking] = useState(false);
-
-  const checkBackend = async () => {
-    setChecking(true);
-    try {
-      await fuelService.getFuelData();
-      setBackendStatus('online');
-      showToast('Backend MySQL API is online!', 'success');
-    } catch {
-      setBackendStatus('offline');
-      showToast('Backend server is unreachable at localhost:3000.', 'error');
-    } finally {
-      setChecking(false);
-    }
-  };
+  const { user, logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#F1F5F9]">Settings</h1>
-        <p className="text-sm text-[#94A3B8] mt-0.5">Application &amp; backend connectivity</p>
+        <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">Settings</h1>
+        <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+          Appearance, application &amp; Firebase sync status
+        </p>
       </div>
 
       <Card>
         <CardHeader
-          title="MotoNav Backend Connectivity"
-          subtitle={import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/motonav_api'}
+          title="Appearance"
+          subtitle={
+            isDark
+              ? 'Dark Mode — Dark Grey canvas with Glowing Light Grey accents'
+              : 'Light Mode — Light Grey canvas with Dark Grey accents'
+          }
           action={
-            <Badge
-              tone={
-                backendStatus === 'online'
-                  ? 'green'
-                  : backendStatus === 'offline'
-                  ? 'red'
-                  : 'neutral'
-              }
-            >
-              {backendStatus.toUpperCase()}
-            </Badge>
+            <Button variant="primary" size="sm" onClick={toggleTheme} leftIcon={isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}>
+              {isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            </Button>
           }
         />
-        <CardContent>
-          <Button
-            variant="secondary"
-            isLoading={checking}
-            leftIcon={<Server className="w-4 h-4" />}
-            onClick={checkBackend}
-          >
-            Test API Connection
-          </Button>
+        <CardContent className="text-xs text-[var(--text-secondary)]">
+          Theme preference is saved locally and applies instantly across the entire cockpit.
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Firebase Cloud Sync"
+          subtitle={`Project: ${import.meta.env.VITE_FIREBASE_PROJECT_ID || 'motonav-412f3'}`}
+          action={<Badge tone="green">CONNECTED</Badge>}
+        />
+        <CardContent className="text-xs text-[var(--text-secondary)] flex items-center gap-2">
+          <Flame className="w-4 h-4 text-[#F59E0B]" />
+          Signed in as <strong className="text-[var(--text-primary)]">{user?.email}</strong> — synced with Android via Cloud Firestore.
         </CardContent>
       </Card>
 

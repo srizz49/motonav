@@ -3,11 +3,11 @@ import React from 'react';
 type BadgeTone = 'blue' | 'green' | 'yellow' | 'red' | 'neutral';
 
 const tones: Record<BadgeTone, string> = {
-  blue: 'bg-[#3B82F6]/15 text-[#60A5FA] border-[#3B82F6]/30',
+  blue: 'bg-[var(--accent-soft)] text-[var(--text-primary)] border-[var(--border-glow)] shadow-[var(--glow-shadow)]',
   green: 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30',
   yellow: 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30',
   red: 'bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/30',
-  neutral: 'bg-[#1E222A] text-[#94A3B8] border-[#1E3250]',
+  neutral: 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)]',
 };
 
 export const Badge: React.FC<{

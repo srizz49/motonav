@@ -111,8 +111,8 @@ export const RidesPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#F1F5F9]">My Trips</h1>
-          <p className="text-sm text-[#94A3B8] mt-0.5">
+          <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">My Trips</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
             {totalDistanceKm.toFixed(1)} km total across {rides.length} trips • ₹{totalFuelInr.toFixed(0)} fuel spent
           </p>
         </div>

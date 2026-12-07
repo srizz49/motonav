@@ -37,10 +37,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.ExploreViewModel
 
@@ -130,11 +135,12 @@ fun SavedPlacesScreen(
                                 Button(
                                     onClick = { navController.navigate(Screen.RouteComparison.route) },
                                     colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.motoLightGlow(RoundedCornerShape(8.dp))
                                 ) {
-                                    Icon(Icons.Default.Navigation, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(14.dp))
+                                    Icon(Icons.Default.Navigation, contentDescription = null, tint = MotoOnAccent, modifier = Modifier.size(14.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(text = "Navigate", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                    Text(text = "Navigate", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
                                 }
                             }
                         }

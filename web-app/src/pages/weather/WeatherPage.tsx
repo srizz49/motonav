@@ -70,8 +70,8 @@ export const WeatherPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#F1F5F9]">Riding Weather</h1>
-          <p className="text-sm text-[#94A3B8] mt-0.5">Live conditions &amp; 10-day Open-Meteo forecast</p>
+          <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">Riding Weather</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">Live conditions &amp; 10-day Open-Meteo forecast</p>
         </div>
         <form onSubmit={handleCitySearch} className="flex items-center gap-2 w-full sm:w-auto">
           <Input
@@ -100,26 +100,26 @@ export const WeatherPage: React.FC = () => {
           <Card elevated>
             <CardContent className="pt-6 flex flex-wrap items-center justify-between gap-6">
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-[#3B82F6]/20 flex items-center justify-center text-[#60A5FA]">
+                <div className="w-14 h-14 rounded-2xl bg-[var(--accent)]/20 flex items-center justify-center text-[var(--accent-bright)]">
                   <CloudSun className="w-8 h-8" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#94A3B8] flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#3B82F6]" />
+                  <p className="text-xs text-[var(--text-secondary)] flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-[var(--accent)]" />
                     {weather.locationName}
                   </p>
-                  <p className="text-3xl font-extrabold text-[#F1F5F9] mt-0.5">
+                  <p className="text-3xl font-extrabold text-[var(--text-primary)] mt-0.5">
                     {weather.temperatureC}°C • {weather.condition}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-4">
-                <div className="p-3 rounded-xl bg-[#0D1524] border border-[#1E3250] flex items-center gap-2">
-                  <Wind className="w-4 h-4 text-[#60A5FA]" />
+                <div className="p-3 rounded-xl bg-[var(--bg-deep)] border border-[var(--border-color)] flex items-center gap-2">
+                  <Wind className="w-4 h-4 text-[var(--accent-bright)]" />
                   <div>
-                    <p className="text-[10px] text-[#94A3B8]">Wind Speed</p>
-                    <p className="text-sm font-bold text-[#F1F5F9]">{weather.windSpeedKmh} km/h</p>
+                    <p className="text-[10px] text-[var(--text-secondary)]">Wind Speed</p>
+                    <p className="text-sm font-bold text-[var(--text-primary)]">{weather.windSpeedKmh} km/h</p>
                   </div>
                 </div>
                 <Badge tone={weather.windSpeedKmh > 35 || weather.weatherCode >= 61 ? 'yellow' : 'green'}>
@@ -138,15 +138,15 @@ export const WeatherPage: React.FC = () => {
                 {weather.daily.map((d) => (
                   <div
                     key={d.date}
-                    className="p-3.5 rounded-xl bg-[#181B22] border border-[#1E3250] space-y-1.5"
+                    className="p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] space-y-1.5"
                   >
-                    <p className="text-xs font-bold text-[#60A5FA]">{d.date}</p>
-                    <p className="text-xs text-[#94A3B8]">{weatherCodeToLabel(d.weatherCode)}</p>
-                    <p className="text-sm font-extrabold text-[#F1F5F9]">
-                      {d.tempMax}° / <span className="text-[#94A3B8]">{d.tempMin}°</span>
+                    <p className="text-xs font-bold text-[var(--accent-bright)]">{d.date}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">{weatherCodeToLabel(d.weatherCode)}</p>
+                    <p className="text-sm font-extrabold text-[var(--text-primary)]">
+                      {d.tempMax}° / <span className="text-[var(--text-secondary)]">{d.tempMin}°</span>
                     </p>
-                    <p className="text-[11px] text-[#94A3B8] flex items-center gap-1">
-                      <CloudRain className="w-3 h-3 text-[#3B82F6]" /> {d.precipitationProb}% rain •{' '}
+                    <p className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+                      <CloudRain className="w-3 h-3 text-[var(--accent)]" /> {d.precipitationProb}% rain •{' '}
                       {d.windSpeedMax} km/h
                     </p>
                   </div>

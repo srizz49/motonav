@@ -28,6 +28,11 @@ class DataStoreManager(private val context: Context) {
         val KEY_DEFAULT_BIKE_ID = stringPreferencesKey("default_bike_id")
         val KEY_GEMINI_API_KEY = stringPreferencesKey("gemini_api_key")
         val KEY_SAVED_RIDES_JSON = stringPreferencesKey("saved_rides_json")
+        val KEY_IS_DARK_MODE = booleanPreferencesKey("is_dark_mode")
+    }
+
+    val isDarkModeFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[KEY_IS_DARK_MODE] ?: true
     }
 
     val savedRidesFlow: Flow<String> = context.dataStore.data.map { prefs ->
@@ -169,6 +174,12 @@ class DataStoreManager(private val context: Context) {
         val key = bikesKeyForUser(userId)
         context.dataStore.edit { prefs ->
             prefs[key] = json
+        }
+    }
+
+    suspend fun setDarkMode(isDark: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_IS_DARK_MODE] = isDark
         }
     }
 }

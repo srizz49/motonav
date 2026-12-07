@@ -313,7 +313,7 @@ fun RiderProfileScreen(
             onClick = {
                 authViewModel.logout()
                 navController.navigate(Screen.Welcome.route) {
-                    popUpTo(Screen.Welcome.route) { inclusive = true }
+                    popUpTo(0) { inclusive = true }
                 }
             },
             modifier = Modifier

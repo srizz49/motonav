@@ -75,21 +75,27 @@ import com.example.motonav.data.model.RouteSelection
 import com.example.motonav.data.model.ScenicRouteResult
 import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.CardBorderColor
 import com.example.motonav.ui.theme.MotoBlueAccent
 import com.example.motonav.ui.theme.MotoBorder
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
 import com.example.motonav.ui.theme.MotoDarkBlueSurface
 import com.example.motonav.ui.theme.MotoDarkGreyElevated
+import com.example.motonav.ui.theme.MotoLightGreyBright
+import com.example.motonav.ui.theme.MotoLightGreyGlow
+import com.example.motonav.ui.theme.MotoOnAccent
+import com.example.motonav.ui.theme.MotoSurfaceVariant
 import com.example.motonav.ui.theme.ScenicGreen
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
+import com.example.motonav.ui.theme.motoLightGlow
 import com.example.motonav.viewmodel.MapViewModel
 import com.example.motonav.viewmodel.ScenicRouteViewModel
 
-private val ScenicTeal = Color(0xFF0EA5E9)
-private val ScenicGold = Color(0xFFF59E0B)
-private val ScenicCardBg = Color(0xFF0F2032)
+private val ScenicTeal: Color get() = MotoLightGreyGlow
+private val ScenicGold: Color get() = MotoLightGreyBright
+private val ScenicCardBg: Color get() = MotoSurfaceVariant
 
 @Composable
 fun ScenicRouteScreen(
@@ -263,7 +269,7 @@ fun ScenicRouteScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = ScenicTeal),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("GRANT PERMISSION", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("GRANT PERMISSION", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
                             }
                         }
                         !mapState.isLocationServicesEnabled -> {
@@ -397,11 +403,11 @@ fun ScenicRouteScreen(
                     enabled = !state.isLoading
                 ) {
                     if (state.isLoading) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(color = MotoOnAccent, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MotoOnAccent, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("CALCULATE SCENIC ROUTES", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("CALCULATE SCENIC ROUTES", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
                     }
                 }
             }
@@ -580,17 +586,18 @@ fun ScenicRouteScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .height(54.dp),
+                    .height(54.dp)
+                    .motoLightGlow(RoundedCornerShape(14.dp)),
                 colors = ButtonDefaults.buttonColors(containerColor = MotoBlueAccent),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Icon(Icons.Default.Navigation, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Navigation, contentDescription = null, tint = MotoOnAccent, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 val label = when (state.selectedRoute) {
                     RouteSelection.FASTEST -> "Start Fastest Route"
                     RouteSelection.SCENIC -> "Start Scenic Route"
                 }
-                Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
             }
 
             Spacer(modifier = Modifier.height(80.dp))
@@ -620,7 +627,7 @@ private fun RouteCard(
             .clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) Color(0xFF132438) else MotoCardBackground
+            containerColor = if (isSelected) MotoSurfaceVariant else MotoCardBackground
         ),
         border = BorderStroke(if (isSelected) 2.dp else 1.dp, borderColor)
     ) {
@@ -756,7 +763,7 @@ private fun ScenicRouteCard(
                         .clip(RoundedCornerShape(10.dp))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(ScenicTeal.copy(alpha = 0.3f), Color(0xFF1E3A8A).copy(alpha = 0.4f))
+                                listOf(ScenicTeal.copy(alpha = 0.28f), MotoSurfaceVariant.copy(alpha = 0.7f))
                             )
                         )
                         .border(1.dp, ScenicTeal, RoundedCornerShape(10.dp))

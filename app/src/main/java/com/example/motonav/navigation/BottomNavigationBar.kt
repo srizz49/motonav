@@ -26,13 +26,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.motonav.ui.theme.CardBorderColor
+import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.MotoLightGreyGlow
+import com.example.motonav.ui.theme.TextSecondary
+import com.example.motonav.ui.theme.motoLightGlow
 
 @Composable
 fun BottomNavigationBar(navController: NavController, modifier: Modifier = Modifier) {
@@ -51,8 +55,8 @@ fun BottomNavigationBar(navController: NavController, modifier: Modifier = Modif
 
     if (currentRoute in hideOnRoutes) return
 
-    val activeCyan = Color(0xFF38BDF8)
-    val inactiveSlate = Color(0xFF64748B)
+    val activeColor = MotoLightGreyGlow
+    val inactiveColor = TextSecondary
 
     Box(
         modifier = modifier
@@ -65,10 +69,10 @@ fun BottomNavigationBar(navController: NavController, modifier: Modifier = Modif
             modifier = Modifier
                 .fillMaxWidth()
                 .height(62.dp)
-                .shadow(20.dp, RoundedCornerShape(32.dp)),
+                .motoLightGlow(RoundedCornerShape(32.dp), elevation = 16.dp),
             shape = RoundedCornerShape(32.dp),
-            color = Color(0xF5080E1A),
-            border = BorderStroke(1.dp, Color(0xFF1B2E4A))
+            color = MotoCardBackground.copy(alpha = 0.96f),
+            border = BorderStroke(1.dp, CardBorderColor)
         ) {
             Row(
                 modifier = Modifier
@@ -82,7 +86,7 @@ fun BottomNavigationBar(navController: NavController, modifier: Modifier = Modif
                     val interactionSource = remember { MutableInteractionSource() }
 
                     val iconTint by animateColorAsState(
-                        targetValue = if (isSelected) activeCyan else inactiveSlate,
+                        targetValue = if (isSelected) activeColor else inactiveColor,
                         label = "iconTint"
                     )
 
@@ -125,7 +129,7 @@ fun BottomNavigationBar(navController: NavController, modifier: Modifier = Modif
                             text = item.title,
                             fontSize = 10.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) activeCyan else inactiveSlate
+                            color = if (isSelected) activeColor else inactiveColor
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Box(
@@ -133,7 +137,7 @@ fun BottomNavigationBar(navController: NavController, modifier: Modifier = Modif
                                 .width(18.dp)
                                 .height(2.5.dp)
                                 .clip(RoundedCornerShape(1.dp))
-                                .background(if (isSelected) activeCyan else Color.Transparent)
+                                .background(if (isSelected) activeColor else Color.Transparent)
                         )
                     }
                 }

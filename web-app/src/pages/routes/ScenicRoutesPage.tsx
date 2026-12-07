@@ -102,8 +102,8 @@ export const ScenicRoutesPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#F1F5F9]">Scenic Route AI</h1>
-        <p className="text-sm text-[#94A3B8] mt-0.5">
+        <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">Scenic Route AI</h1>
+        <p className="text-sm text-[var(--text-secondary)] mt-0.5">
           Evaluates real OSRM road alternatives by curve density, open-road ratio &amp; detour efficiency
         </p>
       </div>
@@ -129,21 +129,21 @@ export const ScenicRoutesPage: React.FC = () => {
             <Card
               interactive
               onClick={() => setSelected('FASTEST')}
-              className={selected === 'FASTEST' ? 'border-[#3B82F6] ring-1 ring-[#3B82F6]' : ''}
+              className={selected === 'FASTEST' ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : ''}
             >
               <CardContent className="pt-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#60A5FA] flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-[var(--accent-bright)] flex items-center gap-1.5">
                     <Bolt className="w-4 h-4" /> FASTEST ROUTE
                   </span>
-                  {selected === 'FASTEST' && <CheckCircle2 className="w-4 h-4 text-[#3B82F6]" />}
+                  {selected === 'FASTEST' && <CheckCircle2 className="w-4 h-4 text-[var(--accent)]" />}
                 </div>
                 <div className="flex items-baseline justify-between">
-                  <p className="text-2xl font-extrabold text-[#F1F5F9]">{fastest.distanceKm} km</p>
-                  <p className="text-sm font-semibold text-[#94A3B8]">{fastest.durationMins} min</p>
+                  <p className="text-2xl font-extrabold text-[var(--text-primary)]">{fastest.distanceKm} km</p>
+                  <p className="text-sm font-semibold text-[var(--text-secondary)]">{fastest.durationMins} min</p>
                 </div>
-                <p className="text-xs text-[#94A3B8]">
-                  Scenic Score: <strong className="text-[#F1F5F9]">{fastest.scenicScore}/100</strong>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Scenic Score: <strong className="text-[var(--text-primary)]">{fastest.scenicScore}/100</strong>
                 </p>
               </CardContent>
             </Card>
@@ -164,12 +164,12 @@ export const ScenicRoutesPage: React.FC = () => {
                     <Badge tone="green">Score {scenic.scenicScore}/100</Badge>
                   </div>
                   <div className="flex items-baseline justify-between">
-                    <p className="text-2xl font-extrabold text-[#F1F5F9]">{scenic.distanceKm} km</p>
-                    <p className="text-sm font-semibold text-[#94A3B8]">{scenic.durationMins} min</p>
+                    <p className="text-2xl font-extrabold text-[var(--text-primary)]">{scenic.distanceKm} km</p>
+                    <p className="text-sm font-semibold text-[var(--text-secondary)]">{scenic.durationMins} min</p>
                   </div>
                   <div className="space-y-1 pt-1">
                     {scenic.reasons.map((r, idx) => (
-                      <p key={idx} className="text-xs text-[#94A3B8]">
+                      <p key={idx} className="text-xs text-[var(--text-secondary)]">
                         • {r}
                       </p>
                     ))}
@@ -178,7 +178,7 @@ export const ScenicRoutesPage: React.FC = () => {
               </Card>
             ) : (
               <Card>
-                <CardContent className="pt-5 text-xs text-[#94A3B8]">
+                <CardContent className="pt-5 text-xs text-[var(--text-secondary)]">
                   OSRM returned a single route for {destName || 'this destination'}. Showing real fastest route analysis.
                 </CardContent>
               </Card>
@@ -202,7 +202,7 @@ export const ScenicRoutesPage: React.FC = () => {
               destination={destCoord}
               primaryPolyline={activeRoute?.polyline || []}
               secondaryPolyline={selected === 'SCENIC' && fastest ? fastest.polyline : scenic?.polyline || []}
-              className="h-[460px] w-full rounded-2xl overflow-hidden border border-[#1E3250] z-0"
+              className="h-[460px] w-full rounded-2xl overflow-hidden border border-[var(--border-color)] z-0"
             />
           </div>
         </div>

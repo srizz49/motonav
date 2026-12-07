@@ -14,11 +14,11 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   return (
     <div
-      className={`rounded-2xl border border-[#1E3250] ${
-        elevated ? 'bg-[#1A2B47]' : 'bg-[#131F33]'
+      className={`rounded-2xl border border-[var(--border-color)] shadow-[var(--glow-shadow)] ${
+        elevated ? 'bg-[var(--bg-elevated)]' : 'bg-[var(--bg-surface)]'
       } ${
         interactive
-          ? 'transition-all duration-150 hover:border-[#3B82F6]/70 hover:bg-[#1A2B47] cursor-pointer'
+          ? 'transition-all duration-150 hover:border-[var(--border-glow)] hover:shadow-[var(--glow-shadow-lg)] hover:bg-[var(--bg-elevated)] cursor-pointer'
           : ''
       } ${className}`}
       {...props}
@@ -36,8 +36,8 @@ export const CardHeader: React.FC<{
 }> = ({ title, subtitle, action, className = '' }) => (
   <div className={`flex items-start justify-between gap-4 p-5 pb-3 ${className}`}>
     <div>
-      <h3 className="text-base font-bold text-[#F1F5F9]">{title}</h3>
-      {subtitle && <p className="text-xs text-[#94A3B8] mt-0.5">{subtitle}</p>}
+      <h3 className="text-base font-bold text-[var(--text-primary)]">{title}</h3>
+      {subtitle && <p className="text-xs text-[var(--text-secondary)] mt-0.5">{subtitle}</p>}
     </div>
     {action && <div>{action}</div>}
   </div>

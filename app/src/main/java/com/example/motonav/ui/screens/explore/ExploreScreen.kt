@@ -52,13 +52,21 @@ import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.components.EnvironmentDetector
 import com.example.motonav.ui.components.MotoNavEnvironmentBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.CardBorderColor
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBlueSurface
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoSurfaceVariant
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.ExploreViewModel
 
@@ -179,7 +187,7 @@ fun ExploreScreen(
                         text = category,
                         fontSize = 12.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) Color.White else TextPrimary
+                        color = if (isSelected) MotoOnAccent else TextPrimary
                     )
                 }
             }
@@ -278,12 +286,13 @@ fun ExploreScreen(
                                 onClick = { navController.navigate(Screen.RouteComparison.route) },
                                 colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
                                 shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier.motoLightGlow(RoundedCornerShape(12.dp))
                             ) {
                                 Icon(
                                     Icons.Default.Navigation,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = MotoOnAccent,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -291,7 +300,7 @@ fun ExploreScreen(
                                     text = "Navigate",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = MotoOnAccent
                                 )
                             }
                         }

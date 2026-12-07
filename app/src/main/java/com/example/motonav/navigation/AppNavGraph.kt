@@ -208,7 +208,7 @@ fun AppNavGraph(
 
             // 26. Settings
             composable(Screen.Settings.route) {
-                SettingsScreen(navController = navController)
+                SettingsScreen(navController = navController, authViewModel = authViewModel)
             }
 
             // 27. AI Copilot

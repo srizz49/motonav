@@ -62,14 +62,23 @@ import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.components.MotoEnvironment
 import com.example.motonav.ui.components.MotoNavEnvironmentBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.CardBorderColor
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.ErrorRed
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoBlueAccent
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoSurfaceVariant
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.ScenicGreen
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.ProfileViewModel
 import kotlinx.coroutines.delay
@@ -188,6 +197,7 @@ fun BikeGarageScreen(
 
                 Box(
                     modifier = Modifier
+                        .motoLightGlow(RoundedCornerShape(12.dp))
                         .clip(RoundedCornerShape(12.dp))
                         .background(MotoBlueAccent)
                         .clickable {
@@ -200,7 +210,7 @@ fun BikeGarageScreen(
                         Icon(
                             Icons.Default.Add,
                             contentDescription = "Add Bike",
-                            tint = Color.White,
+                            tint = MotoOnAccent,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -208,7 +218,7 @@ fun BikeGarageScreen(
                             text = "Add Bike",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = MotoOnAccent
                         )
                     }
                 }
@@ -319,11 +329,14 @@ fun BikeGarageScreen(
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = MotoBlueAccent),
                                     shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .motoLightGlow(RoundedCornerShape(12.dp))
                                 ) {
-                                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.Add, contentDescription = null, tint = MotoOnAccent, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Add Bike", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text("Add Bike", color = MotoOnAccent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 }
                             }
                         }

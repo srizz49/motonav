@@ -37,10 +37,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 
 data class OnboardingItem(
@@ -154,7 +159,8 @@ fun OnboardingScreen(navController: NavController) {
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .height(56.dp)
+                    .motoLightGlow(RoundedCornerShape(14.dp)),
                 colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -162,7 +168,7 @@ fun OnboardingScreen(navController: NavController) {
                     text = if (currentPage == items.size - 1) "Continue" else "Next",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = MotoOnAccent
                 )
             }
         }

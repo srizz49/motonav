@@ -80,15 +80,25 @@ import com.example.motonav.config.MapConfig
 import com.example.motonav.data.model.RouteSelection
 import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.CautionYellow
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.ErrorRed
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoBlueAccent
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoBorder
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBlueSurface
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoSurfaceVariant
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.MapViewModel
 import org.osmdroid.util.BoundingBox
@@ -432,7 +442,7 @@ fun MapScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = MotoBlueAccent),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("Enable", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("Enable", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
                         }
                     }
                 }
@@ -488,7 +498,7 @@ fun MapScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = MotoBlueAccent),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("Settings", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("Settings", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
                         }
                     }
                 }
@@ -595,6 +605,7 @@ fun MapScreen(
             Box(
                 modifier = Modifier
                     .size(46.dp)
+                    .motoLightGlow(CircleShape)
                     .background(MotoBlueAccent, shape = CircleShape)
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
@@ -611,7 +622,7 @@ fun MapScreen(
                         mapViewModel.initLocation(context)
                     }
                 }) {
-                    Icon(Icons.Default.MyLocation, contentDescription = "Current Location", tint = Color.White, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Default.MyLocation, contentDescription = "Current Location", tint = MotoOnAccent, modifier = Modifier.size(22.dp))
                 }
             }
 
@@ -838,9 +849,9 @@ fun MapScreen(
                                             navController.navigate(Screen.ScenicRoute.route)
                                         }
                                     },
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F2032)),
+                                colors = CardDefaults.cardColors(containerColor = MotoSurfaceVariant),
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, Color(0xFF0EA5E9))
+                                border = BorderStroke(1.dp, CardBorderColor)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -853,7 +864,7 @@ fun MapScreen(
                                         Icon(
                                             Icons.Default.AutoAwesome,
                                             contentDescription = null,
-                                            tint = Color(0xFF0EA5E9),
+                                            tint = MotoLightGreyGlow,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
@@ -862,7 +873,7 @@ fun MapScreen(
                                                 text = "SCENIC ROUTE AI",
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF0EA5E9),
+                                                color = MotoLightGreyGlow,
                                                 letterSpacing = 1.sp
                                             )
                                             Text(
@@ -875,14 +886,14 @@ fun MapScreen(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(Color(0xFF0EA5E9).copy(alpha = 0.2f))
+                                            .background(MotoLightGreyGlow.copy(alpha = 0.16f))
                                             .padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
                                         Text(
                                             text = "ANALYZE",
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = Color(0xFF0EA5E9)
+                                            color = MotoLightGreyGlow
                                         )
                                     }
                                 }
@@ -909,14 +920,15 @@ fun MapScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp),
+                                .height(50.dp)
+                                .motoLightGlow(RoundedCornerShape(14.dp)),
                             colors = ButtonDefaults.buttonColors(containerColor = MotoBlueAccent),
                             shape = RoundedCornerShape(14.dp),
                             enabled = state.distanceKm > 0 && !state.isLoadingRoute
                         ) {
-                            Icon(Icons.Default.Navigation, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Navigation, contentDescription = null, tint = MotoOnAccent, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Start Navigation", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("Start Navigation", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
                         }
                     }
                 }

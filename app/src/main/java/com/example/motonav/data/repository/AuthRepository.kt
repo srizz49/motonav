@@ -1,11 +1,14 @@
 package com.example.motonav.data.repository
 
 import android.util.Log
+import android.util.Patterns
 import com.example.motonav.data.local.DataStoreManager
 import com.example.motonav.data.model.User
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +17,11 @@ import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+sealed class AuthOutcome {
+    data class Authenticated(val user: User) : AuthOutcome()
+    data class VerificationRequired(val email: String, val message: String) : AuthOutcome()
+}
 
 class AuthRepository(
     private val dataStoreManager: DataStoreManager
@@ -28,78 +36,126 @@ class AuthRepository(
     val isLoggedIn: Flow<Boolean> = dataStoreManager.isLoggedInFlow
     val userIdFlow: Flow<String> = dataStoreManager.userIdFlow
 
-    suspend fun login(email: String, password: String): Result<User> {
+    fun isValidEmail(email: String): Boolean {
+        val clean = email.trim()
+        return clean.isNotEmpty() && Patterns.EMAIL_ADDRESS.matcher(clean).matches()
+    }
+
+    fun validatePassword(password: String): String? {
+        if (password.length < 8) {
+            return "Password must be at least 8 characters."
+        }
+        if (!password.any { it.isUpperCase() }) {
+            return "Password must contain at least one uppercase letter (A-Z)."
+        }
+        return null
+    }
+
+    private suspend fun buildAndSyncFirestoreUser(fbUser: FirebaseUser, explicitName: String? = null): User {
+        val uid = fbUser.uid
+        val email = fbUser.email ?: ""
+        val fallbackName = explicitName?.takeIf { it.isNotBlank() }
+            ?: fbUser.displayName?.takeIf { it.isNotBlank() }
+            ?: email.substringBefore("@").replaceFirstChar { it.uppercase() }
+        val memberSince = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date())
+
+        var user = User(
+            id = uid,
+            name = fallbackName,
+            email = email,
+            bio = "MotoNav Rider",
+            memberSince = memberSince
+        )
+
+        try {
+            val docRef = firestore.collection("users").document(uid)
+            val doc = docRef.get().await()
+            if (doc.exists()) {
+                user = user.copy(
+                    name = doc.getString("name")?.takeIf { it.isNotBlank() } ?: user.name,
+                    email = doc.getString("email")?.takeIf { it.isNotBlank() } ?: user.email,
+                    profileImageUri = doc.getString("profileImageUri"),
+                    bio = doc.getString("bio") ?: user.bio,
+                    memberSince = doc.getString("memberSince") ?: user.memberSince,
+                    totalRidesCount = (doc.getLong("totalRidesCount") ?: 0L).toInt(),
+                    totalDistanceKm = doc.getDouble("totalDistanceKm") ?: 0.0
+                )
+                docRef.set(
+                    mapOf("emailVerified" to fbUser.isEmailVerified),
+                    SetOptions.merge()
+                ).await()
+            } else {
+                val profileMap = hashMapOf(
+                    "id" to uid,
+                    "name" to user.name,
+                    "email" to user.email,
+                    "bio" to user.bio,
+                    "memberSince" to memberSince,
+                    "emailVerified" to fbUser.isEmailVerified,
+                    "totalRidesCount" to 0,
+                    "totalDistanceKm" to 0.0
+                )
+                docRef.set(profileMap).await()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Firestore profile sync warning: ${e.message}")
+        }
+        return user
+    }
+
+    suspend fun login(email: String, password: String): Result<AuthOutcome> {
         val cleanEmail = email.trim()
-        if (cleanEmail.isBlank() || password.isBlank()) {
-            return Result.failure(IllegalArgumentException("Email and password are required."))
+        if (!isValidEmail(cleanEmail)) {
+            return Result.failure(IllegalArgumentException("Please enter a valid email address."))
+        }
+        if (password.isBlank()) {
+            return Result.failure(IllegalArgumentException("Password is required."))
         }
 
         return try {
             val authResult = firebaseAuth.signInWithEmailAndPassword(cleanEmail, password).await()
             val fbUser = authResult.user
-                ?: return Result.failure(IllegalStateException("Authentication succeeded but user is null."))
+                ?: return Result.failure(IllegalStateException("Authentication failed."))
 
-            val uid = fbUser.uid
-            val fallbackName = fbUser.displayName?.takeIf { it.isNotBlank() }
-                ?: cleanEmail.substringBefore("@").replaceFirstChar { it.uppercase() }
-
-            var user = User(
-                id = uid,
-                name = fallbackName,
-                email = fbUser.email ?: cleanEmail
-            )
-
+            // Reload from Firebase server to get up-to-date verification state
             try {
-                val doc = firestore.collection("users").document(uid).get().await()
-                if (doc.exists()) {
-                    user = user.copy(
-                        name = doc.getString("name")?.takeIf { it.isNotBlank() } ?: user.name,
-                        email = doc.getString("email")?.takeIf { it.isNotBlank() } ?: user.email,
-                        profileImageUri = doc.getString("profileImageUri"),
-                        bio = doc.getString("bio") ?: "MotoNav Rider",
-                        memberSince = doc.getString("memberSince") ?: user.memberSince,
-                        totalRidesCount = (doc.getLong("totalRidesCount") ?: 0L).toInt(),
-                        totalDistanceKm = doc.getDouble("totalDistanceKm") ?: 0.0
+                fbUser.reload().await()
+            } catch (_: Exception) {}
+
+            val user = buildAndSyncFirestoreUser(fbUser)
+
+            if (!fbUser.isEmailVerified) {
+                Log.d(TAG, "Login blocked until email verified for uid=${fbUser.uid}")
+                return Result.success(
+                    AuthOutcome.VerificationRequired(
+                        email = user.email,
+                        message = "Your email address (${user.email}) is not verified yet. Please click the verification link in your inbox, then tap 'I've Verified'."
                     )
-                } else {
-                    val memberSince = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date())
-                    val profileMap = hashMapOf(
-                        "id" to uid,
-                        "name" to user.name,
-                        "email" to user.email,
-                        "bio" to user.bio,
-                        "memberSince" to memberSince,
-                        "totalRidesCount" to 0,
-                        "totalDistanceKm" to 0.0
-                    )
-                    firestore.collection("users").document(uid).set(profileMap).await()
-                }
-            } catch (e: Exception) {
-                Log.w(TAG, "Firestore profile fetch/create skipped: ${e.message}")
+                )
             }
 
             _currentUser.value = user
             dataStoreManager.saveSession(user)
-            Log.d(TAG, "Firebase login success uid=$uid")
-            Result.success(user)
+            Log.d(TAG, "Firebase login success uid=${fbUser.uid}")
+            Result.success(AuthOutcome.Authenticated(user))
         } catch (e: Exception) {
             Log.e(TAG, "Firebase login failed: ${e.message}", e)
             Result.failure(Exception(e.localizedMessage ?: "Login failed. Check your email and password."))
         }
     }
 
-    suspend fun signUp(name: String, email: String, password: String): Result<User> {
+    suspend fun signUp(name: String, email: String, password: String): Result<AuthOutcome> {
         val cleanName = name.trim()
         val cleanEmail = email.trim()
 
-        if (cleanName.isBlank()) {
-            return Result.failure(IllegalArgumentException("Name is required."))
+        if (cleanName.length < 2) {
+            return Result.failure(IllegalArgumentException("Full name must be at least 2 characters."))
         }
-        if (cleanEmail.isBlank()) {
-            return Result.failure(IllegalArgumentException("Email is required."))
+        if (!isValidEmail(cleanEmail)) {
+            return Result.failure(IllegalArgumentException("Please enter a valid email address."))
         }
-        if (password.length < 6) {
-            return Result.failure(IllegalArgumentException("Password must be at least 6 characters."))
+        validatePassword(password)?.let { msg ->
+            return Result.failure(IllegalArgumentException(msg))
         }
 
         return try {
@@ -114,51 +170,73 @@ class AuthRepository(
                 fbUser.updateProfile(profileUpdates).await()
             } catch (_: Exception) {}
 
-            val uid = fbUser.uid
-            val memberSince = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date())
-            val newUser = User(
-                id = uid,
-                name = cleanName,
-                email = fbUser.email ?: cleanEmail,
-                bio = "MotoNav Rider",
-                memberSince = memberSince,
-                totalRidesCount = 0,
-                totalDistanceKm = 0.0
-            )
+            // Write initial Firestore document with emailVerified = false
+            buildAndSyncFirestoreUser(fbUser, cleanName)
 
+            // Send real Firebase email verification link
             try {
-                val profileMap = hashMapOf(
-                    "id" to uid,
-                    "name" to newUser.name,
-                    "email" to newUser.email,
-                    "bio" to newUser.bio,
-                    "memberSince" to memberSince,
-                    "totalRidesCount" to 0,
-                    "totalDistanceKm" to 0.0
-                )
-                firestore.collection("users").document(uid).set(profileMap).await()
+                fbUser.sendEmailVerification().await()
+                Log.d(TAG, "Verification email sent to $cleanEmail")
             } catch (e: Exception) {
-                Log.w(TAG, "Firestore user profile write error: ${e.message}")
+                Log.w(TAG, "sendEmailVerification warning: ${e.message}")
             }
 
-            _currentUser.value = newUser
-            dataStoreManager.saveSession(newUser)
-            Log.d(TAG, "Firebase signUp success uid=$uid")
-            Result.success(newUser)
+            Result.success(
+                AuthOutcome.VerificationRequired(
+                    email = cleanEmail,
+                    message = "Verification email sent to $cleanEmail. Check your inbox (and spam folder), click the link, then tap 'I've Verified — Continue'."
+                )
+            )
         } catch (e: Exception) {
             Log.e(TAG, "Firebase signUp failed: ${e.message}", e)
             Result.failure(Exception(e.localizedMessage ?: "Sign up failed."))
         }
     }
 
-    suspend fun sendPasswordReset(email: String): Result<Unit> {
+    suspend fun checkEmailVerification(): Result<AuthOutcome> {
+        val fbUser = firebaseAuth.currentUser
+            ?: return Result.failure(IllegalStateException("No active sign-up session. Please log in again."))
+
+        return try {
+            fbUser.reload().await()
+            if (!fbUser.isEmailVerified) {
+                return Result.success(
+                    AuthOutcome.VerificationRequired(
+                        email = fbUser.email ?: "",
+                        message = "Not verified yet. Please click the verification link sent to ${fbUser.email}, then try again."
+                    )
+                )
+            }
+
+            val user = buildAndSyncFirestoreUser(fbUser)
+            _currentUser.value = user
+            dataStoreManager.saveSession(user)
+            Log.d(TAG, "Email verified and Firestore updated uid=${fbUser.uid}")
+            Result.success(AuthOutcome.Authenticated(user))
+        } catch (e: Exception) {
+            Result.failure(Exception(e.localizedMessage ?: "Could not check verification status."))
+        }
+    }
+
+    suspend fun resendVerificationEmail(): Result<String> {
+        val fbUser = firebaseAuth.currentUser
+            ?: return Result.failure(IllegalStateException("Please log in first to resend the verification email."))
+        return try {
+            fbUser.sendEmailVerification().await()
+            Result.success("Verification email resent to ${fbUser.email}.")
+        } catch (e: Exception) {
+            Result.failure(Exception(e.localizedMessage ?: "Failed to resend verification email."))
+        }
+    }
+
+    suspend fun sendPasswordReset(email: String): Result<String> {
         val cleanEmail = email.trim()
-        if (cleanEmail.isBlank()) {
-            return Result.failure(IllegalArgumentException("Enter your email address first."))
+        if (!isValidEmail(cleanEmail)) {
+            return Result.failure(IllegalArgumentException("Enter a valid email address first."))
         }
         return try {
             firebaseAuth.sendPasswordResetEmail(cleanEmail).await()
-            Result.success(Unit)
+            Result.success("Password reset link sent to $cleanEmail.")
         } catch (e: Exception) {
             Result.failure(Exception(e.localizedMessage ?: "Unable to send password reset email."))
         }

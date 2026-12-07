@@ -59,12 +59,19 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.motonav.ui.components.MotoEnvironment
 import com.example.motonav.ui.components.MotoNavEnvironmentBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.CardBorderColor
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.ErrorRed
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoBlueAccent
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoSurfaceVariant
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.ProfileViewModel
 
@@ -354,7 +361,7 @@ fun AddEditBikeScreen(
                             checked = formState.isDefault,
                             onCheckedChange = { viewModel.onDefaultToggled(it) },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
+                                checkedThumbColor = MotoOnAccent,
                                 checkedTrackColor = MotoBlueAccent
                             )
                         )
@@ -367,13 +374,14 @@ fun AddEditBikeScreen(
                         enabled = !formState.isLoading,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp),
+                            .height(50.dp)
+                            .motoLightGlow(RoundedCornerShape(14.dp)),
                         colors = ButtonDefaults.buttonColors(containerColor = MotoBlueAccent),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         if (formState.isLoading) {
                             CircularProgressIndicator(
-                                color = Color.White,
+                                color = MotoOnAccent,
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -381,7 +389,7 @@ fun AddEditBikeScreen(
                         }
                         Text(
                             text = if (isEdit) "Update Bike" else "Save Bike",
-                            color = Color.White,
+                            color = MotoOnAccent,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )

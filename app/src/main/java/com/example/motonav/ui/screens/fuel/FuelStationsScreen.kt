@@ -37,11 +37,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.ScenicGreen
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.FuelViewModel
 
@@ -116,11 +122,12 @@ fun FuelStationsScreen(
                             Button(
                                 onClick = { navController.navigate(Screen.ActiveNavigation.route) },
                                 colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.motoLightGlow(RoundedCornerShape(10.dp))
                             ) {
-                                Icon(Icons.Default.Navigation, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Navigation, contentDescription = null, tint = MotoOnAccent, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(text = "Navigate", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                Text(text = "Navigate", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
                             }
                         }
                     }

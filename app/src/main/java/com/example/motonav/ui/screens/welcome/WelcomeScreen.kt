@@ -31,9 +31,11 @@ import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.MotoBlueAccent
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.MotoOnAccent
 import com.example.motonav.ui.theme.MotoOrange
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
+import com.example.motonav.ui.theme.motoLightGlow
 
 @Composable
 fun WelcomeScreen(
@@ -96,11 +98,12 @@ fun WelcomeScreen(
                     onClick = { navController.navigate(Screen.SignUp.route) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
+                        .height(56.dp)
+                        .motoLightGlow(RoundedCornerShape(14.dp), elevation = 12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text(text = "Create Account", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(text = "Create Account", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

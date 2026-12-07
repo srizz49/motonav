@@ -52,6 +52,16 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.example.motonav.ui.theme.CardBorderColor
+import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.MotoLightGreyBright
+import com.example.motonav.ui.theme.MotoLightGreyGlow
+import com.example.motonav.ui.theme.MotoOnAccent
+import com.example.motonav.ui.theme.MotoSurfaceVariant
+import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.TextSecondary
+import com.example.motonav.ui.theme.motoLightGlow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -116,7 +126,7 @@ fun AiCopilotScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B0E14))
+            .background(MotoDarkBackground)
             .padding(16.dp)
     ) {
         // Top Header
@@ -132,7 +142,7 @@ fun AiCopilotScreen(
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = Color.White
+                        tint = TextPrimary
                     )
                 }
                 Spacer(modifier = Modifier.width(6.dp))
@@ -141,7 +151,7 @@ fun AiCopilotScreen(
                         Icon(
                             Icons.Default.SmartToy,
                             contentDescription = null,
-                            tint = Color(0xFF38BDF8),
+                            tint = MotoLightGreyGlow,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -149,52 +159,49 @@ fun AiCopilotScreen(
                             text = "MotoNav AI Copilot",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = TextPrimary
                         )
                     }
                     Text(
                         text = if (state.geminiApiKey.isNotBlank()) "✦ Powered by Gemini Cloud AI" else "⚡ Universal Motorcycle & Travel AI",
                         fontSize = 11.sp,
-                        color = if (state.geminiApiKey.isNotBlank()) Color(0xFF38BDF8) else Color(0xFF94A3B8)
+                        color = if (state.geminiApiKey.isNotBlank()) MotoLightGreyGlow else TextSecondary
                     )
                 }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Gemini API Key config button
                 IconButton(onClick = { showApiKeyDialog = true }) {
                     Box(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(if (state.geminiApiKey.isNotBlank()) Color(0xFF1E3A8A) else Color(0xFF162032)),
+                            .background(if (state.geminiApiKey.isNotBlank()) MotoLightGreyGlow else MotoSurfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Default.VpnKey,
                             contentDescription = "Gemini API Key",
-                            tint = if (state.geminiApiKey.isNotBlank()) Color(0xFF38BDF8) else Color(0xFF94A3B8),
+                            tint = if (state.geminiApiKey.isNotBlank()) MotoOnAccent else TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
                 }
 
-                // Voice read-out toggle
                 IconButton(onClick = { viewModel.toggleVoice() }) {
                     Icon(
                         imageVector = if (state.isVoiceEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
                         contentDescription = "Toggle Speech",
-                        tint = if (state.isVoiceEnabled) Color(0xFF38BDF8) else Color(0xFF64748B),
+                        tint = if (state.isVoiceEnabled) MotoLightGreyGlow else TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
 
-                // Clear chat
                 IconButton(onClick = { viewModel.clearChat() }) {
                     Icon(
                         Icons.Default.DeleteSweep,
                         contentDescription = "Clear Chat",
-                        tint = Color(0xFF64748B),
+                        tint = TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -203,7 +210,6 @@ fun AiCopilotScreen(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Quick Suggestion Chips
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -214,8 +220,8 @@ fun AiCopilotScreen(
                         .clip(RoundedCornerShape(16.dp))
                         .clickable { viewModel.sendMessage(item.prompt) },
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFF131D2E),
-                    border = BorderStroke(1.dp, Color(0xFF1E3554))
+                    color = MotoCardBackground,
+                    border = BorderStroke(1.dp, CardBorderColor)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -227,7 +233,7 @@ fun AiCopilotScreen(
                             text = item.title,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFFE2E8F0)
+                            color = TextPrimary
                         )
                     }
                 }
@@ -257,7 +263,7 @@ fun AiCopilotScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         CircularProgressIndicator(
-                            color = Color(0xFF38BDF8),
+                            color = MotoLightGreyGlow,
                             modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp
                         )
@@ -265,7 +271,7 @@ fun AiCopilotScreen(
                         Text(
                             text = "Copilot is analyzing your question...",
                             fontSize = 12.sp,
-                            color = Color(0xFF94A3B8)
+                            color = TextSecondary
                         )
                     }
                 }
@@ -286,17 +292,17 @@ fun AiCopilotScreen(
                     Text(
                         "Ask your copilot anything...",
                         fontSize = 13.5.sp,
-                        color = Color(0xFF64748B)
+                        color = TextSecondary
                     )
                 },
                 modifier = Modifier.weight(1f),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color(0xFF38BDF8),
-                    unfocusedBorderColor = Color(0xFF1E3554),
-                    focusedContainerColor = Color(0xFF0F172A),
-                    unfocusedContainerColor = Color(0xFF0F172A),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    focusedBorderColor = MotoLightGreyGlow,
+                    unfocusedBorderColor = CardBorderColor,
+                    focusedContainerColor = MotoCardBackground,
+                    unfocusedContainerColor = MotoCardBackground,
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary
                 ),
                 shape = RoundedCornerShape(22.dp),
                 maxLines = 3
@@ -308,8 +314,8 @@ fun AiCopilotScreen(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(Color(0xFF131D2E), shape = CircleShape)
-                    .border(1.dp, Color(0xFF1E3554), CircleShape)
+                    .background(MotoCardBackground, shape = CircleShape)
+                    .border(1.dp, CardBorderColor, CircleShape)
                     .clip(CircleShape)
                     .clickable {
                         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -323,22 +329,23 @@ fun AiCopilotScreen(
                 Icon(
                     Icons.Default.Mic,
                     contentDescription = "Voice Input",
-                    tint = Color(0xFF38BDF8),
+                    tint = MotoLightGreyGlow,
                     modifier = Modifier.size(20.dp)
                 )
             }
 
             Spacer(modifier = Modifier.width(6.dp))
 
-            // Send Button with glowing gradient
+            // Send Button with glowing light grey gradient
             Box(
                 modifier = Modifier
                     .size(44.dp)
+                    .motoLightGlow(CircleShape, elevation = 8.dp)
                     .background(
                         if (state.inputText.isNotBlank()) {
-                            Brush.linearGradient(listOf(Color(0xFF2563EB), Color(0xFF38BDF8)))
+                            Brush.linearGradient(listOf(MotoLightGreyGlow, MotoLightGreyBright))
                         } else {
-                            Brush.linearGradient(listOf(Color(0xFF1E293B), Color(0xFF0F172A)))
+                            Brush.linearGradient(listOf(MotoSurfaceVariant, MotoCardBackground))
                         },
                         shape = CircleShape
                     )
@@ -351,7 +358,7 @@ fun AiCopilotScreen(
                 Icon(
                     Icons.AutoMirrored.Filled.Send,
                     contentDescription = "Send",
-                    tint = if (state.inputText.isNotBlank()) Color.White else Color(0xFF64748B),
+                    tint = if (state.inputText.isNotBlank()) MotoOnAccent else TextSecondary,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -367,11 +374,11 @@ fun AiCopilotScreen(
                         Icon(
                             Icons.Default.AutoAwesome,
                             contentDescription = null,
-                            tint = Color(0xFF38BDF8),
+                            tint = MotoLightGreyGlow,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Google Gemini AI Key", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text("Google Gemini AI Key", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     }
                 },
                 text = {
@@ -379,7 +386,7 @@ fun AiCopilotScreen(
                         Text(
                             "Connect Google Gemini Cloud AI to unlock unrestricted ChatGPT/Gemini conversational intelligence for all questions.",
                             fontSize = 12.5.sp,
-                            color = Color(0xFF94A3B8),
+                            color = TextSecondary,
                             lineHeight = 17.sp
                         )
 
@@ -391,12 +398,12 @@ fun AiCopilotScreen(
                                 context.startActivity(browserIntent)
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            border = BorderStroke(1.dp, Color(0xFF38BDF8)),
+                            border = BorderStroke(1.dp, CardBorderColor),
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = MotoLightGreyGlow, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Get Free Gemini Key (AI Studio)", color = Color(0xFF38BDF8), fontSize = 12.sp)
+                            Text("Get Free Gemini Key (AI Studio)", color = MotoLightGreyGlow, fontSize = 12.sp)
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -404,15 +411,15 @@ fun AiCopilotScreen(
                         OutlinedTextField(
                             value = tempKey,
                             onValueChange = { tempKey = it },
-                            placeholder = { Text("Paste AIzaSy... API key", color = Color(0xFF64748B), fontSize = 12.sp) },
+                            placeholder = { Text("Paste AIzaSy... API key", color = TextSecondary, fontSize = 12.sp) },
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = Color(0xFF38BDF8),
-                                unfocusedBorderColor = Color(0xFF1E3554),
-                                focusedContainerColor = Color(0xFF0B1322),
-                                unfocusedContainerColor = Color(0xFF0B1322)
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary,
+                                focusedBorderColor = MotoLightGreyGlow,
+                                unfocusedBorderColor = CardBorderColor,
+                                focusedContainerColor = MotoSurfaceVariant,
+                                unfocusedContainerColor = MotoSurfaceVariant
                             ),
                             shape = RoundedCornerShape(10.dp)
                         )
@@ -424,17 +431,17 @@ fun AiCopilotScreen(
                             viewModel.updateGeminiApiKey(tempKey)
                             showApiKeyDialog = false
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
+                        colors = ButtonDefaults.buttonColors(containerColor = MotoLightGreyGlow)
                     ) {
-                        Text("Save Key", color = Color.White)
+                        Text("Save Key", color = MotoOnAccent)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showApiKeyDialog = false }) {
-                        Text("Close", color = Color(0xFF94A3B8))
+                        Text("Close", color = TextSecondary)
                     }
                 },
-                containerColor = Color(0xFF111827)
+                containerColor = MotoCardBackground
             )
         }
     }
@@ -450,14 +457,14 @@ private fun ChatBubble(message: ChatMessage) {
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .background(Color(0xFF131D2E), shape = CircleShape)
-                    .border(1.dp, Color(0xFF1E3554), CircleShape),
+                    .background(MotoCardBackground, shape = CircleShape)
+                    .border(1.dp, CardBorderColor, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Default.SmartToy,
                     contentDescription = null,
-                    tint = Color(0xFF38BDF8),
+                    tint = MotoLightGreyGlow,
                     modifier = Modifier.size(17.dp)
                 )
             }
@@ -465,8 +472,8 @@ private fun ChatBubble(message: ChatMessage) {
         }
 
         Surface(
-            color = if (message.isFromUser) Color(0xFF1E3A8A) else Color(0xFF131D2E),
-            border = BorderStroke(1.dp, if (message.isFromUser) Color(0xFF2563EB) else Color(0xFF1E3554)),
+            color = if (message.isFromUser) MotoLightGreyGlow else MotoCardBackground,
+            border = BorderStroke(1.dp, CardBorderColor),
             shape = RoundedCornerShape(
                 topStart = 16.dp,
                 topEnd = 16.dp,
@@ -478,7 +485,7 @@ private fun ChatBubble(message: ChatMessage) {
             Text(
                 text = message.text,
                 fontSize = 13.5.sp,
-                color = if (message.isFromUser) Color.White else Color(0xFFF1F5F9),
+                color = if (message.isFromUser) MotoOnAccent else TextPrimary,
                 lineHeight = 19.sp,
                 modifier = Modifier.padding(12.dp)
             )

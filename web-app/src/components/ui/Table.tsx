@@ -22,21 +22,21 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   if (data.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#1E3250] bg-[#131F33] p-8 text-center text-sm text-[#94A3B8]">
+      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-[var(--glow-shadow)] p-8 text-center text-sm text-[var(--text-secondary)]">
         {emptyMessage}
       </div>
     );
   }
 
   return (
-    <div className="w-full overflow-x-auto rounded-2xl border border-[#1E3250] bg-[#131F33]">
+    <div className="w-full overflow-x-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-[var(--glow-shadow)]">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-[#1E3250] bg-[#0D1524]">
+          <tr className="border-b border-[var(--border-color)] bg-[var(--bg-deep)]">
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#94A3B8] ${
+                className={`px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] ${
                   col.align === 'right'
                     ? 'text-right'
                     : col.align === 'center'
@@ -49,16 +49,16 @@ export function DataTable<T>({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#1E3250]/60">
+        <tbody className="divide-y divide-[var(--border-color)]">
           {data.map((row) => (
             <tr
               key={keyExtractor(row)}
-              className="hover:bg-[#1A2B47]/60 transition-colors"
+              className="hover:bg-[var(--bg-elevated)] transition-colors"
             >
               {columns.map((col) => (
                 <td
                   key={col.key}
-                  className={`px-4 py-3.5 text-sm text-[#F1F5F9] ${
+                  className={`px-4 py-3.5 text-sm text-[var(--text-primary)] ${
                     col.align === 'right'
                       ? 'text-right'
                       : col.align === 'center'

@@ -51,14 +51,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.CardBorderColor
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.ErrorRed
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBlueSurface
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoSurfaceVariant
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.FuelViewModel
 
@@ -426,13 +435,14 @@ fun FuelCalculatorScreen(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .height(54.dp)
+                .motoLightGlow(RoundedCornerShape(14.dp)),
             colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
             shape = RoundedCornerShape(14.dp)
         ) {
-            Icon(Icons.Default.LocalGasStation, contentDescription = null, tint = Color.White)
+            Icon(Icons.Default.LocalGasStation, contentDescription = null, tint = MotoOnAccent)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "Calculate Fuel Expense", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(text = "Calculate Fuel Expense", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
         }
 
         Spacer(modifier = Modifier.height(14.dp))

@@ -73,8 +73,8 @@ export const FuelPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#F1F5F9]">Fuel System AI</h1>
-        <p className="text-sm text-[#94A3B8] mt-0.5">
+        <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">Fuel System AI</h1>
+        <p className="text-sm text-[var(--text-secondary)] mt-0.5">
           Smart range, aerodynamic burn prediction &amp; nearby fuel stations
         </p>
       </div>
@@ -85,16 +85,16 @@ export const FuelPage: React.FC = () => {
           title="Select Motorcycle from Garage"
           subtitle="Automatically loads your saved mileage & tank capacity"
           action={
-            <Link to="/garage" className="text-xs font-semibold text-[#60A5FA] hover:underline">
+            <Link to="/garage" className="text-xs font-semibold text-[var(--accent-bright)] hover:underline">
               Manage Garage →
             </Link>
           }
         />
         <CardContent>
           {bikes.length === 0 ? (
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[var(--text-secondary)]">
               No bikes in your garage yet. Using manual inputs below or{' '}
-              <Link to="/garage" className="text-[#60A5FA] underline">
+              <Link to="/garage" className="text-[var(--accent-bright)] underline">
                 add a bike
               </Link>
               .
@@ -109,11 +109,11 @@ export const FuelPage: React.FC = () => {
                     onClick={() => handleSelectBike(b)}
                     className={`px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#1A2B47] border-[#3B82F6] text-[#F1F5F9]'
-                        : 'bg-[#181B22] border-[#1E3250] text-[#94A3B8] hover:text-[#F1F5F9]'
+                        ? 'bg-[var(--bg-elevated)] border-[var(--accent)] text-[var(--text-primary)]'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    <BikeIcon className="w-4 h-4 text-[#3B82F6]" />
+                    <BikeIcon className="w-4 h-4 text-[var(--accent)]" />
                     {b.make} {b.model} ({b.mileageKmpl} km/L)
                   </button>
                 );
@@ -164,8 +164,8 @@ export const FuelPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-[#94A3B8]">Current Tank Level</span>
-                  <span className="font-bold text-[#60A5FA]">{tankPercent}%</span>
+                  <span className="text-[var(--text-secondary)]">Current Tank Level</span>
+                  <span className="font-bold text-[var(--accent-bright)]">{tankPercent}%</span>
                 </div>
                 <input
                   type="range"
@@ -173,14 +173,14 @@ export const FuelPage: React.FC = () => {
                   max={100}
                   value={tankPercent}
                   onChange={(e) => setTankPercent(Number(e.target.value))}
-                  className="w-full accent-[#3B82F6]"
+                  className="w-full accent-[var(--accent)]"
                 />
               </div>
 
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-[#94A3B8]">Planned Cruise Speed</span>
-                  <span className="font-bold text-[#60A5FA]">{cruiseSpeed} km/h</span>
+                  <span className="text-[var(--text-secondary)]">Planned Cruise Speed</span>
+                  <span className="font-bold text-[var(--accent-bright)]">{cruiseSpeed} km/h</span>
                 </div>
                 <input
                   type="range"
@@ -188,13 +188,13 @@ export const FuelPage: React.FC = () => {
                   max={130}
                   value={cruiseSpeed}
                   onChange={(e) => setCruiseSpeed(Number(e.target.value))}
-                  className="w-full accent-[#3B82F6]"
+                  className="w-full accent-[var(--accent)]"
                 />
               </div>
 
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-[#94A3B8]">Headwind</span>
+                  <span className="text-[var(--text-secondary)]">Headwind</span>
                   <span className="font-bold text-[#F59E0B]">{headwind} km/h</span>
                 </div>
                 <input
@@ -203,13 +203,13 @@ export const FuelPage: React.FC = () => {
                   max={50}
                   value={headwind}
                   onChange={(e) => setHeadwind(Number(e.target.value))}
-                  className="w-full accent-[#3B82F6]"
+                  className="w-full accent-[var(--accent)]"
                 />
               </div>
 
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-[#94A3B8]">Elevation Gain</span>
+                  <span className="text-[var(--text-secondary)]">Elevation Gain</span>
                   <span className="font-bold text-[#10B981]">{elevation} m</span>
                 </div>
                 <input
@@ -219,7 +219,7 @@ export const FuelPage: React.FC = () => {
                   step={50}
                   value={elevation}
                   onChange={(e) => setElevation(Number(e.target.value))}
-                  className="w-full accent-[#3B82F6]"
+                  className="w-full accent-[var(--accent)]"
                 />
               </div>
             </div>
@@ -233,27 +233,27 @@ export const FuelPage: React.FC = () => {
             action={<Badge tone="blue">{prediction.efficiencyRating}</Badge>}
           />
           <CardContent className="space-y-4">
-            <div className="p-4 rounded-xl bg-[#0D1524] border border-[#1E3250]">
-              <p className="text-xs text-[#94A3B8]">Estimated Trip Fuel Cost</p>
-              <p className="text-3xl font-extrabold text-[#F1F5F9] mt-1">
+            <div className="p-4 rounded-xl bg-[var(--bg-deep)] border border-[var(--border-color)]">
+              <p className="text-xs text-[var(--text-secondary)]">Estimated Trip Fuel Cost</p>
+              <p className="text-3xl font-extrabold text-[var(--text-primary)] mt-1">
                 ₹{prediction.estimatedCostInr}
               </p>
-              <p className="text-xs text-[#60A5FA] mt-1 flex items-center gap-1">
+              <p className="text-xs text-[var(--accent-bright)] mt-1 flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5" />
                 {prediction.fuelRequiredLitres} L required @ {prediction.effectiveMileageKmpl} km/L
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 rounded-xl bg-[#181B22] border border-[#1E3250]">
-                <p className="text-[11px] text-[#94A3B8]">Safe Reachable</p>
+              <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)]">
+                <p className="text-[11px] text-[var(--text-secondary)]">Safe Reachable</p>
                 <p className="text-lg font-bold text-[#10B981]">
                   {prediction.safeReachableRangeKm} km
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-[#181B22] border border-[#1E3250]">
-                <p className="text-[11px] text-[#94A3B8]">Full Tank Max</p>
-                <p className="text-lg font-bold text-[#F1F5F9]">
+              <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)]">
+                <p className="text-[11px] text-[var(--text-secondary)]">Full Tank Max</p>
+                <p className="text-lg font-bold text-[var(--text-primary)]">
                   {prediction.totalTankRangeKm} km
                 </p>
               </div>
@@ -267,7 +267,7 @@ export const FuelPage: React.FC = () => {
         <CardHeader title="Fuel Stations" subtitle="Loaded from MySQL fuel_stations" />
         <CardContent>
           {stations.length === 0 ? (
-            <p className="text-sm text-[#94A3B8]">
+            <p className="text-sm text-[var(--text-secondary)]">
               Connect to the backend server to view fuel stations.
             </p>
           ) : (
@@ -275,17 +275,17 @@ export const FuelPage: React.FC = () => {
               {stations.map((s) => (
                 <div
                   key={s.id}
-                  className="p-4 rounded-xl bg-[#181B22] border border-[#1E3250] space-y-1.5"
+                  className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] space-y-1.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#60A5FA]">{s.brand}</span>
+                    <span className="text-xs font-bold text-[var(--accent-bright)]">{s.brand}</span>
                     <Badge tone={s.isOpen24Hours ? 'green' : 'neutral'}>
                       {s.isOpen24Hours ? '24/7' : 'Day'}
                     </Badge>
                   </div>
-                  <p className="text-sm font-bold text-[#F1F5F9]">{s.name}</p>
-                  <p className="text-xs text-[#94A3B8]">{s.address}</p>
-                  <p className="text-xs text-[#64748B]">{s.distanceKm} km away</p>
+                  <p className="text-sm font-bold text-[var(--text-primary)]">{s.name}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{s.address}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{s.distanceKm} km away</p>
                 </div>
               ))}
             </div>

@@ -14,6 +14,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.MotoDarkGreyElevated
+import com.example.motonav.ui.theme.MotoDarkGreySurface
+import com.example.motonav.ui.theme.MotoLightGreyGlow
+import com.example.motonav.ui.theme.MotoThemeState
 
 enum class MotoEnvironment {
     HIGHWAY,
@@ -78,9 +83,14 @@ fun MotoNavEnvironmentBackground(
     environment: MotoEnvironment = MotoEnvironment.UNKNOWN,
     content: @Composable () -> Unit
 ) {
+    val topBg = MotoDarkGreyElevated
+    val midBg = MotoDarkBackground
+    val botBg = MotoDarkGreySurface
+    val silhouette = if (MotoThemeState.isDarkMode) Color(0xFFD1D5DB) else Color(0xFF4B5563)
+
     Crossfade(
         targetState = environment,
-        animationSpec = tween(durationMillis = 800),
+        animationSpec = tween(durationMillis = 600),
         modifier = modifier
     ) { env ->
         Box(
@@ -88,43 +98,7 @@ fun MotoNavEnvironmentBackground(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = when (env) {
-                            MotoEnvironment.HIGHWAY -> listOf(
-                                Color(0xFF0F172A),
-                                Color(0xFF121418),
-                                Color(0xFF0D1117)
-                            )
-                            MotoEnvironment.CITY -> listOf(
-                                Color(0xFF172033),
-                                Color(0xFF121418),
-                                Color(0xFF10141C)
-                            )
-                            MotoEnvironment.TOWN -> listOf(
-                                Color(0xFF151C2C),
-                                Color(0xFF121418),
-                                Color(0xFF0F1218)
-                            )
-                            MotoEnvironment.FOREST -> listOf(
-                                Color(0xFF0E221E),
-                                Color(0xFF121418),
-                                Color(0xFF0A1412)
-                            )
-                            MotoEnvironment.HILLS -> listOf(
-                                Color(0xFF162238),
-                                Color(0xFF121418),
-                                Color(0xFF0F1420)
-                            )
-                            MotoEnvironment.COASTAL -> listOf(
-                                Color(0xFF132238),
-                                Color(0xFF121418),
-                                Color(0xFF0D1726)
-                            )
-                            MotoEnvironment.UNKNOWN -> listOf(
-                                Color(0xFF131F33),
-                                Color(0xFF121418),
-                                Color(0xFF0D1524)
-                            )
-                        }
+                        colors = listOf(topBg, midBg, botBg)
                     )
                 )
         ) {
@@ -141,7 +115,7 @@ fun MotoNavEnvironmentBackground(
                             lineTo(width * 0.15f, height)
                             close()
                         }
-                        drawPath(roadPath, color = Color(0xFF1E293B).copy(alpha = 0.25f))
+                        drawPath(roadPath, color = silhouette.copy(alpha = 0.08f))
 
                         val dashPath = Path().apply {
                             moveTo(width * 0.50f, height * 0.6f)
@@ -149,12 +123,12 @@ fun MotoNavEnvironmentBackground(
                         }
                         drawPath(
                             dashPath,
-                            color = Color(0xFF60A5FA).copy(alpha = 0.15f),
+                            color = MotoLightGreyGlow.copy(alpha = 0.12f),
                             style = Stroke(width = 3f)
                         )
                     }
                     MotoEnvironment.CITY -> {
-                        val buildingColor = Color(0xFF1E3A8A).copy(alpha = 0.12f)
+                        val buildingColor = silhouette.copy(alpha = 0.08f)
                         val widths = listOf(0.12f, 0.08f, 0.15f, 0.10f, 0.14f, 0.09f, 0.16f)
                         val heights = listOf(0.25f, 0.35f, 0.20f, 0.40f, 0.30f, 0.45f, 0.22f)
                         var currentX = 0f
@@ -170,7 +144,6 @@ fun MotoNavEnvironmentBackground(
                         }
                     }
                     MotoEnvironment.TOWN -> {
-                        val houseColor = Color(0xFF1D4ED8).copy(alpha = 0.10f)
                         val housePath = Path().apply {
                             moveTo(0f, height)
                             lineTo(0f, height * 0.85f)
@@ -183,64 +156,20 @@ fun MotoNavEnvironmentBackground(
                             lineTo(width, height)
                             close()
                         }
-                        drawPath(housePath, color = houseColor)
+                        drawPath(housePath, color = silhouette.copy(alpha = 0.07f))
                     }
-                    MotoEnvironment.FOREST -> {
-                        val treeColor = Color(0xFF059669).copy(alpha = 0.10f)
-                        val treeColor2 = Color(0xFF10B981).copy(alpha = 0.08f)
-                        
+                    MotoEnvironment.FOREST, MotoEnvironment.HILLS -> {
                         val path1 = Path().apply {
                             moveTo(0f, height)
-                            var x = 0f
-                            while (x < width) {
-                                lineTo(x + 30f, height * 0.75f)
-                                lineTo(x + 60f, height)
-                                x += 50f
-                            }
+                            lineTo(0f, height * 0.72f)
+                            quadraticTo(width * 0.3f, height * 0.55f, width * 0.6f, height * 0.68f)
+                            quadraticTo(width * 0.8f, height * 0.58f, width, height * 0.70f)
                             lineTo(width, height)
                             close()
                         }
-                        drawPath(path1, color = treeColor)
-
-                        val path2 = Path().apply {
-                            moveTo(0f, height)
-                            var x = 20f
-                            while (x < width) {
-                                lineTo(x + 40f, height * 0.82f)
-                                lineTo(x + 80f, height)
-                                x += 70f
-                            }
-                            lineTo(width, height)
-                            close()
-                        }
-                        drawPath(path2, color = treeColor2)
-                    }
-                    MotoEnvironment.HILLS -> {
-                        val mountainColor = Color(0xFF3B82F6).copy(alpha = 0.12f)
-                        val mountainColor2 = Color(0xFF1D4ED8).copy(alpha = 0.15f)
-
-                        val mountainPath1 = Path().apply {
-                            moveTo(0f, height)
-                            lineTo(0f, height * 0.7f)
-                            quadraticTo(width * 0.3f, height * 0.5f, width * 0.6f, height * 0.65f)
-                            quadraticTo(width * 0.8f, height * 0.55f, width, height * 0.68f)
-                            lineTo(width, height)
-                            close()
-                        }
-                        drawPath(mountainPath1, color = mountainColor)
-
-                        val mountainPath2 = Path().apply {
-                            moveTo(0f, height)
-                            lineTo(0f, height * 0.8f)
-                            quadraticTo(width * 0.25f, height * 0.65f, width * 0.5f, height * 0.75f)
-                            quadraticTo(width * 0.75f, height * 0.62f, width, height * 0.78f)
-                            lineTo(width, height)
-                            close()
-                        }
-                        drawPath(mountainPath2, color = mountainColor2)
+                        drawPath(path1, color = silhouette.copy(alpha = 0.08f))
                     }
                     MotoEnvironment.COASTAL -> {
-                        val oceanColor = Color(0xFF2563EB).copy(alpha = 0.12f)
                         val wavePath = Path().apply {
                             moveTo(0f, height)
                             lineTo(0f, height * 0.82f)
@@ -249,14 +178,13 @@ fun MotoNavEnvironmentBackground(
                             lineTo(width, height)
                             close()
                         }
-                        drawPath(wavePath, color = oceanColor)
+                        drawPath(wavePath, color = silhouette.copy(alpha = 0.08f))
                     }
                     MotoEnvironment.UNKNOWN -> {
-                        val glowColor = Color(0xFF3B82F6).copy(alpha = 0.08f)
                         drawCircle(
-                            color = glowColor,
-                            radius = width * 0.4f,
-                            center = Offset(width * 0.5f, height * 0.3f)
+                            color = MotoLightGreyGlow.copy(alpha = 0.05f),
+                            radius = width * 0.42f,
+                            center = Offset(width * 0.5f, height * 0.28f)
                         )
                     }
                 }

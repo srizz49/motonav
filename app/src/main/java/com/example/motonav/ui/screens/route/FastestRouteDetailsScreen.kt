@@ -35,10 +35,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.motonav.navigation.Screen
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoCardBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoDarkBackground
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.MotoOrange
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextPrimary
+import com.example.motonav.ui.theme.*
 import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.RouteViewModel
 
@@ -136,13 +141,14 @@ fun FastestRouteDetailsScreen(
             onClick = { navController.navigate(Screen.PreRideSummary.route) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .height(54.dp)
+                .motoLightGlow(RoundedCornerShape(12.dp)),
             colors = ButtonDefaults.buttonColors(containerColor = MotoOrange),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Icon(Icons.Default.Navigation, contentDescription = null, tint = Color.White)
+            Icon(Icons.Default.Navigation, contentDescription = null, tint = MotoOnAccent)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "Continue to Pre-Ride Summary", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(text = "Continue to Pre-Ride Summary", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
         }
     }
 }

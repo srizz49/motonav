@@ -166,8 +166,8 @@ export const GaragePage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#F1F5F9]">Motorcycle Garage</h1>
-          <p className="text-sm text-[#94A3B8] mt-0.5">
+          <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">Motorcycle Garage</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
             {bikes.length === 0
               ? 'No bikes added yet'
               : `${bikes.length} saved motorcycle${bikes.length === 1 ? '' : 's'} synced with MySQL`}
@@ -205,27 +205,27 @@ export const GaragePage: React.FC = () => {
           {bikes.map((bike) => {
             const estRange = Math.round(bike.mileageKmpl * bike.fuelTankCapacityLitres);
             return (
-              <Card key={bike.id} className={bike.isDefault ? 'border-[#3B82F6]' : ''}>
+              <Card key={bike.id} className={bike.isDefault ? 'border-[var(--accent)]' : ''}>
                 <CardContent className="pt-5 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-xl bg-[#1A2B47] flex items-center justify-center text-[#3B82F6]">
+                      <div className="w-11 h-11 rounded-xl bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--accent)]">
                         <BikeIcon className="w-5 h-5" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-[#F1F5F9]">
+                          <h3 className="font-bold text-[var(--text-primary)]">
                             {bike.make} {bike.model}
                           </h3>
                           {bike.isDefault && <Badge tone="green">PRIMARY</Badge>}
                         </div>
-                        <p className="text-xs text-[#94A3B8]">{bike.year || 2024} Model</p>
+                        <p className="text-xs text-[var(--text-secondary)]">{bike.year || 2024} Model</p>
                       </div>
                     </div>
 
                     <button
                       onClick={() => setBikeToDelete(bike)}
-                      className="p-2 rounded-lg text-[#94A3B8] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors cursor-pointer"
+                      className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors cursor-pointer"
                       aria-label="Delete bike"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -233,24 +233,24 @@ export const GaragePage: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="p-2.5 rounded-xl bg-[#181B22] border border-[#1E3250]">
-                      <div className="flex items-center gap-1 text-[10px] text-[#94A3B8]">
-                        <Gauge className="w-3 h-3 text-[#3B82F6]" /> Mileage
+                    <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)]">
+                      <div className="flex items-center gap-1 text-[10px] text-[var(--text-secondary)]">
+                        <Gauge className="w-3 h-3 text-[var(--accent)]" /> Mileage
                       </div>
-                      <p className="text-xs font-bold text-[#F1F5F9] mt-0.5">
+                      <p className="text-xs font-bold text-[var(--text-primary)] mt-0.5">
                         {bike.mileageKmpl} km/L
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-[#181B22] border border-[#1E3250]">
-                      <div className="flex items-center gap-1 text-[10px] text-[#94A3B8]">
+                    <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)]">
+                      <div className="flex items-center gap-1 text-[10px] text-[var(--text-secondary)]">
                         <Fuel className="w-3 h-3 text-[#F59E0B]" /> Tank
                       </div>
-                      <p className="text-xs font-bold text-[#F1F5F9] mt-0.5">
+                      <p className="text-xs font-bold text-[var(--text-primary)] mt-0.5">
                         {bike.fuelTankCapacityLitres} L
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-[#181B22] border border-[#1E3250]">
-                      <div className="flex items-center gap-1 text-[10px] text-[#94A3B8]">
+                    <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)]">
+                      <div className="flex items-center gap-1 text-[10px] text-[var(--text-secondary)]">
                         <CheckCircle2 className="w-3 h-3 text-[#10B981]" /> Range
                       </div>
                       <p className="text-xs font-bold text-[#10B981] mt-0.5">{estRange} km</p>
@@ -320,12 +320,12 @@ export const GaragePage: React.FC = () => {
               onChange={(e) => setTank(e.target.value)}
             />
           </div>
-          <label className="flex items-center gap-2.5 text-sm text-[#F1F5F9] cursor-pointer">
+          <label className="flex items-center gap-2.5 text-sm text-[var(--text-primary)] cursor-pointer">
             <input
               type="checkbox"
               checked={isDefault}
               onChange={(e) => setIsDefault(e.target.checked)}
-              className="rounded accent-[#3B82F6]"
+              className="rounded accent-[var(--accent)]"
             />
             Set as Primary Bike for Fuel System AI
           </label>
@@ -359,8 +359,8 @@ export const GaragePage: React.FC = () => {
         subtitle="Service records stored in bike_maintenance"
       >
         <div className="space-y-5">
-          <form onSubmit={handleAddMaintenance} className="space-y-3 p-4 rounded-xl bg-[#181B22] border border-[#1E3250]">
-            <p className="text-xs font-bold text-[#60A5FA] uppercase">Add Service Log</p>
+          <form onSubmit={handleAddMaintenance} className="space-y-3 p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)]">
+            <p className="text-xs font-bold text-[var(--accent-bright)] uppercase">Add Service Log</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Input label="Service Type" value={serviceType} onChange={(e) => setServiceType(e.target.value)} />
               <Input label="Odometer (km)" type="number" value={odometer} onChange={(e) => setOdometer(e.target.value)} />
@@ -372,13 +372,13 @@ export const GaragePage: React.FC = () => {
 
           <div className="space-y-2">
             {maintLogs.length === 0 ? (
-              <p className="text-xs text-[#94A3B8] text-center py-4">No service logs recorded yet.</p>
+              <p className="text-xs text-[var(--text-secondary)] text-center py-4">No service logs recorded yet.</p>
             ) : (
               maintLogs.map((log) => (
-                <div key={log.id} className="p-3 rounded-xl bg-[#0D1524] border border-[#1E3250] flex items-center justify-between text-xs">
+                <div key={log.id} className="p-3 rounded-xl bg-[var(--bg-deep)] border border-[var(--border-color)] flex items-center justify-between text-xs">
                   <div>
-                    <p className="font-bold text-[#F1F5F9]">{log.service_type}</p>
-                    <p className="text-[#94A3B8]">{log.service_date} • {log.odometer_km} km {log.notes ? `• ${log.notes}` : ''}</p>
+                    <p className="font-bold text-[var(--text-primary)]">{log.service_type}</p>
+                    <p className="text-[var(--text-secondary)]">{log.service_date} • {log.odometer_km} km {log.notes ? `• ${log.notes}` : ''}</p>
                   </div>
                   <span className="font-bold text-[#10B981]">₹{log.cost_inr}</span>
                 </div>

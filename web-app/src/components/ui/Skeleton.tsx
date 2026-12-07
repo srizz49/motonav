@@ -1,11 +1,11 @@
 import React from 'react';
 
 export const Skeleton: React.FC<{ className?: string }> = ({ className = 'h-4 w-full' }) => (
-  <div className={`animate-pulse rounded-lg bg-[#1E222A] ${className}`} />
+  <div className={`animate-pulse rounded-lg bg-[var(--bg-elevated)] ${className}`} />
 );
 
 export const CardSkeleton: React.FC = () => (
-  <div className="rounded-2xl border border-[#1E3250] bg-[#131F33] p-5 space-y-3">
+  <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 space-y-3">
     <div className="flex items-center gap-3">
       <Skeleton className="h-10 w-10 rounded-xl" />
       <div className="space-y-2 flex-1">
