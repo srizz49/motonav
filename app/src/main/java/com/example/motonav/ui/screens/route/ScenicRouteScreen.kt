@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.Search
@@ -564,40 +565,82 @@ fun ScenicRouteScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // ---- START NAVIGATION BUTTON ----
-            Button(
-                onClick = {
-                    // Push the selected polyline into MapViewModel then navigate to map
-                    val mapVm = AppModule.mapViewModel
-                    val selectedPolyline = scenicViewModel.getSelectedPolyline()
-                    val selectedDist = scenicViewModel.getSelectedDistanceKm()
-                    val selectedDur = scenicViewModel.getSelectedDurationMins()
-
-                    if (selectedPolyline.isNotEmpty()) {
-                        mapVm.applyExternalRoute(
-                            polyline = selectedPolyline,
-                            distanceKm = selectedDist,
-                            durationMins = selectedDur,
-                            destinationName = comparison.destinationName
-                        )
-                    }
-                    navController.navigate(Screen.Map.route)
-                },
+            // ---- MAP PREVIEW AND LIVE TURN-BY-TURN NAVIGATION BUTTONS ----
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(54.dp)
-                    .motoLightGlow(RoundedCornerShape(14.dp)),
-                colors = ButtonDefaults.buttonColors(containerColor = MotoBlueAccent),
-                shape = RoundedCornerShape(14.dp)
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Default.Navigation, contentDescription = null, tint = MotoOnAccent, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                val label = when (state.selectedRoute) {
-                    RouteSelection.FASTEST -> "Start Fastest Route"
-                    RouteSelection.SCENIC -> "Start Scenic Route"
+                // Button 1: View Map Preview
+                OutlinedButton(
+                    onClick = {
+                        val mapVm = AppModule.provideMapViewModel()
+                        val selectedPolyline = scenicViewModel.getSelectedPolyline()
+                        val selectedDist = scenicViewModel.getSelectedDistanceKm()
+                        val selectedDur = scenicViewModel.getSelectedDurationMins()
+
+                        if (selectedPolyline.isNotEmpty()) {
+                            mapVm.applyExternalRoute(
+                                polyline = selectedPolyline,
+                                distanceKm = selectedDist,
+                                durationMins = selectedDur,
+                                destinationName = comparison.destinationName
+                            )
+                            mapVm.selectRouteMode(state.selectedRoute)
+                        }
+                        navController.navigate(Screen.Map.route)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ScenicTeal),
+                    border = BorderStroke(1.dp, ScenicTeal)
+                ) {
+                    Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("View Map", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MotoOnAccent)
+
+                // Button 2: Start Turn-by-Turn Navigation
+                Button(
+                    onClick = {
+                        val selectedPolyline = scenicViewModel.getSelectedPolyline()
+                        val selectedDist = scenicViewModel.getSelectedDistanceKm()
+                        val selectedDur = scenicViewModel.getSelectedDurationMins()
+                        val navVm = AppModule.provideNavigationViewModel()
+                        val startPos = mapState.currentPosition
+                        val destPos = mapState.destinationPosition ?: comparison.fastestRoute.polyline.lastOrNull() ?: NavigationCoordinate(0.0, 0.0)
+
+                        navVm.startNavigation(
+                            start = startPos,
+                            destination = destPos,
+                            destName = comparison.destinationName,
+                            initialPolyline = selectedPolyline,
+                            initialDistanceKm = selectedDist,
+                            initialDurationMins = selectedDur,
+                            routeSelectionMode = state.selectedRoute
+                        )
+                        navVm.initTracking(context)
+
+                        navController.navigate(Screen.ActiveNavigation.route)
+                    },
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .height(52.dp)
+                        .motoLightGlow(RoundedCornerShape(14.dp)),
+                    colors = ButtonDefaults.buttonColors(containerColor = ScenicTeal),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Default.Navigation, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    val label = when (state.selectedRoute) {
+                        RouteSelection.FASTEST -> "Start Nav"
+                        RouteSelection.SCENIC -> "Start Scenic Nav"
+                    }
+                    Text(label, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                }
             }
 
             Spacer(modifier = Modifier.height(80.dp))
