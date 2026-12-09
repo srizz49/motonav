@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * MotoNav AI Copilot Repository
@@ -86,8 +87,10 @@ class AiCopilotRepository {
                         modelName = modelName,
                         apiKey = geminiApiKey
                     )
-                    val response = generativeModel.generateContent(fullPrompt)
-                    val text = response.text
+                    val response = withTimeoutOrNull(15_000L) {
+                        generativeModel.generateContent(fullPrompt)
+                    }
+                    val text = response?.text
                     if (!text.isNullOrBlank()) {
                         aiResponse = text.trim()
                         Log.d("AiCopilot", "Gemini ($modelName) response received (${aiResponse.length} chars)")

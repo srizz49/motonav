@@ -1,6 +1,7 @@
 package com.example.motonav.ui.screens.splash
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
@@ -31,29 +33,40 @@ import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.MotoDarkBackground
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @Composable
 fun SplashScreen(navController: NavController) {
-    val scale = remember { Animatable(0f) }
+    val scale = remember { Animatable(0.82f) }
+    val alpha = remember { Animatable(0f) }
 
     LaunchedEffect(key1 = true) {
+        launch {
+            alpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing)
+            )
+        }
         scale.animateTo(
-            targetValue = 1.15f,
-            animationSpec = tween(durationMillis = 800)
+            targetValue = 1.04f,
+            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
         )
         scale.animateTo(
             targetValue = 1.0f,
-            animationSpec = tween(durationMillis = 300)
+            animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)
         )
-        delay(400)
+        delay(120)
 
         val isLoggedIn = AppModule.authRepository.isLoggedIn.first()
-        val targetScreen = if (isLoggedIn) Screen.Home.route else Screen.Welcome.route
+        val hasFirebaseUser = FirebaseAuth.getInstance().currentUser != null
+        val targetScreen = if (isLoggedIn && hasFirebaseUser) Screen.Home.route else Screen.Welcome.route
 
         navController.navigate(targetScreen) {
             popUpTo(Screen.Splash.route) { inclusive = true }
+            launchSingleTop = true
         }
     }
 
@@ -65,7 +78,8 @@ fun SplashScreen(navController: NavController) {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.alpha(alpha.value)
         ) {
             Box(
                 modifier = Modifier

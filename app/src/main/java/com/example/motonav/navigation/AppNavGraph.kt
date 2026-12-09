@@ -1,5 +1,10 @@
 package com.example.motonav.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,7 +71,29 @@ fun AppNavGraph(
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = {
+                fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        initialOffset = { offset -> offset / 10 }
+                    )
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        initialOffset = { offset -> offset / 10 }
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            }
         ) {
             // 1. Splash
             composable(Screen.Splash.route) {

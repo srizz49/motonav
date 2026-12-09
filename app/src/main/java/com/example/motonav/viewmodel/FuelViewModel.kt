@@ -74,7 +74,9 @@ class FuelViewModel(
         viewModelScope.launch {
             fuelRepository.petrolPrice.collect { price ->
                 if (_uiState.value.isManualPrice) {
-                    _uiState.value = _uiState.value.copy(priceInput = String.format("%.2f", price))
+                    _uiState.value = _uiState.value.copy(
+                        priceInput = String.format(java.util.Locale.US, "%.2f", price)
+                    )
                     calculateFuel()
                 }
             }

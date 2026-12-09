@@ -13,6 +13,7 @@ import com.example.motonav.data.remote.NominatimSearchApi
 import com.example.motonav.data.remote.OsrmRoutingApi
 import com.example.motonav.data.repository.LocationRepository
 import com.example.motonav.di.AppModule
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +45,9 @@ class MapViewModel : ViewModel() {
 
     private var locationRepository: LocationRepository? = null
     private var lastSearchTimestamp: Long = 0L
+    private var locationCollectJob: Job? = null
+    private var searchJob: Job? = null
+    private var routeCalcJob: Job? = null
 
     private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
@@ -85,23 +89,29 @@ class MapViewModel : ViewModel() {
 
         repo.startLocationUpdates()
 
-        viewModelScope.launch {
-            repo.currentLocation.collect { coord ->
-                // Accept real GPS coordinates from device
-                if (coord.latitude != 0.0 || coord.longitude != 0.0) {
-                    val wasFirstFix = !_uiState.value.hasRealLocation
-                    _uiState.value = _uiState.value.copy(
-                        currentPosition = coord,
-                        hasRealLocation = true,
-                        isLocationPermissionGranted = true,
-                        isLocationServicesEnabled = true,
-                        errorMessage = if (_uiState.value.errorMessage?.contains("Location") == true) null else _uiState.value.errorMessage
-                    )
-                    Log.d("MotoNav", "MapViewModel real device GPS location: ${coord.latitude}, ${coord.longitude}")
+        if (locationCollectJob?.isActive != true) {
+            locationCollectJob = viewModelScope.launch {
+                repo.currentLocation.collect { coord ->
+                    // Accept real GPS coordinates from device
+                    if (coord.latitude != 0.0 || coord.longitude != 0.0) {
+                        val wasFirstFix = !_uiState.value.hasRealLocation
+                        val prev = _uiState.value.currentPosition
+                        val movedEnough = kotlin.math.abs(prev.latitude - coord.latitude) > 0.00001 ||
+                            kotlin.math.abs(prev.longitude - coord.longitude) > 0.00001
+                        if (wasFirstFix || movedEnough) {
+                            _uiState.value = _uiState.value.copy(
+                                currentPosition = coord,
+                                hasRealLocation = true,
+                                isLocationPermissionGranted = true,
+                                isLocationServicesEnabled = true,
+                                errorMessage = if (_uiState.value.errorMessage?.contains("Location") == true) null else _uiState.value.errorMessage
+                            )
+                        }
 
-                    // If user already picked a destination, recalculate route automatically with real GPS
-                    if (wasFirstFix && _uiState.value.destinationPosition != null && _uiState.value.routePolyline.isEmpty()) {
-                        calculateRoute()
+                        // If user already picked a destination, recalculate route automatically with real GPS
+                        if (wasFirstFix && _uiState.value.destinationPosition != null && _uiState.value.routePolyline.isEmpty()) {
+                            calculateRoute()
+                        }
                     }
                 }
             }
@@ -174,7 +184,8 @@ class MapViewModel : ViewModel() {
         }
         lastSearchTimestamp = currentTime
 
-        viewModelScope.launch {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             Log.d("MotoNav", "Performing Nominatim search for: $trimmed")
             _uiState.value = _uiState.value.copy(isSearching = true, errorMessage = null)
             try {
@@ -263,7 +274,8 @@ class MapViewModel : ViewModel() {
             return
         }
 
-        viewModelScope.launch {
+        routeCalcJob?.cancel()
+        routeCalcJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoadingRoute = true, errorMessage = null)
             val destName = _uiState.value.destinationName.ifBlank { "Destination" }
             Log.d("MotoNav", "Calculating real road & scenic routes from GPS (${start.latitude}, ${start.longitude}) to $destName")

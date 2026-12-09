@@ -20,8 +20,7 @@ import org.osmdroid.views.overlay.Polyline
 
 /**
  * Standard OpenStreetMap Raster Tile Renderer for Moto Nav.
- * Uses official tile server: https://tile.openstreetmap.org/{z}/{x}/{y}.png
- * with proper User-Agent and attribution.
+ * Reuses overlay objects across recompositions to keep scrolling and GPS updates smooth.
  */
 @Composable
 fun OsmMapView(
@@ -33,6 +32,13 @@ fun OsmMapView(
     onMapReady: (MapView) -> Unit = {}
 ) {
     var mapView by remember { mutableStateOf<MapView?>(null) }
+    val routeOverlay = remember { mutableStateOf<Polyline?>(null) }
+    val destMarker = remember { mutableStateOf<Marker?>(null) }
+    val userMarker = remember { mutableStateOf<Marker?>(null) }
+
+    val lastRoute = remember { mutableStateOf<List<NavigationCoordinate>>(emptyList()) }
+    val lastDest = remember { mutableStateOf<NavigationCoordinate?>(null) }
+    val lastCurrent = remember { mutableStateOf<NavigationCoordinate?>(null) }
 
     AndroidView(
         modifier = modifier,
@@ -50,56 +56,89 @@ fun OsmMapView(
                     setTextSize(10)
                 })
 
-                mapView = this
-                onMapReady(this)
-            }
-        },
-        update = { map ->
-            map.overlays.removeAll { it is Polyline || it is Marker }
-
-            // Draw route polyline if points are available
-            if (routePoints.size >= 2) {
-                val routeLine = Polyline(map).apply {
-                    setPoints(routePoints.map { GeoPoint(it.latitude, it.longitude) })
-                    outlinePaint.color = Color.rgb(255, 106, 0) // MotoOrange
+                val line = Polyline(this).apply {
+                    outlinePaint.color = Color.rgb(255, 106, 0)
                     outlinePaint.strokeWidth = 14f
                     outlinePaint.strokeCap = Paint.Cap.ROUND
                     outlinePaint.strokeJoin = Paint.Join.ROUND
                     title = "Moto Nav Route"
                 }
-                map.overlays.add(routeLine)
-            }
+                routeOverlay.value = line
+                overlays.add(line)
 
-            // Destination marker
-            destination?.let { coordinate ->
-                map.overlays.add(
-                    Marker(map).apply {
-                        position = GeoPoint(coordinate.latitude, coordinate.longitude)
-                        title = "Destination"
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                    }
-                )
-            }
+                val dMarker = Marker(this).apply {
+                    title = "Destination"
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                    isEnabled = false
+                }
+                destMarker.value = dMarker
+                overlays.add(dMarker)
 
-            // Current location marker
-            currentLocation?.let { coordinate ->
-                if (coordinate.latitude != 0.0 || coordinate.longitude != 0.0) {
-                    map.overlays.add(
-                        Marker(map).apply {
-                            position = GeoPoint(coordinate.latitude, coordinate.longitude)
-                            title = "My Current Location"
-                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                        }
-                    )
-                    if (followCurrentLocation) {
-                        map.controller.animateTo(GeoPoint(coordinate.latitude, coordinate.longitude))
-                        if (map.zoomLevelDouble < MapConfig.DEFAULT_NAVIGATION_ZOOM) {
-                            map.controller.setZoom(MapConfig.DEFAULT_NAVIGATION_ZOOM)
-                        }
+                val uMarker = Marker(this).apply {
+                    title = "My Current Location"
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                    isEnabled = false
+                }
+                userMarker.value = uMarker
+                overlays.add(uMarker)
+
+                mapView = this
+                onMapReady(this)
+            }
+        },
+        update = { map ->
+            var changed = false
+
+            if (lastRoute.value !== routePoints) {
+                lastRoute.value = routePoints
+                routeOverlay.value?.let { line ->
+                    if (routePoints.size >= 2) {
+                        line.setPoints(routePoints.map { GeoPoint(it.latitude, it.longitude) })
+                        line.isVisible = true
+                    } else {
+                        line.setPoints(emptyList())
+                        line.isVisible = false
                     }
                 }
+                changed = true
             }
-            map.invalidate()
+
+            if (lastDest.value != destination) {
+                lastDest.value = destination
+                destMarker.value?.let { marker ->
+                    if (destination != null) {
+                        marker.position = GeoPoint(destination.latitude, destination.longitude)
+                        marker.isEnabled = true
+                    } else {
+                        marker.isEnabled = false
+                    }
+                }
+                changed = true
+            }
+
+            if (lastCurrent.value != currentLocation) {
+                lastCurrent.value = currentLocation
+                userMarker.value?.let { marker ->
+                    if (currentLocation != null && (currentLocation.latitude != 0.0 || currentLocation.longitude != 0.0)) {
+                        val pt = GeoPoint(currentLocation.latitude, currentLocation.longitude)
+                        marker.position = pt
+                        marker.isEnabled = true
+                        if (followCurrentLocation) {
+                            map.controller.animateTo(pt)
+                            if (map.zoomLevelDouble < MapConfig.DEFAULT_NAVIGATION_ZOOM) {
+                                map.controller.setZoom(MapConfig.DEFAULT_NAVIGATION_ZOOM)
+                            }
+                        }
+                    } else {
+                        marker.isEnabled = false
+                    }
+                }
+                changed = true
+            }
+
+            if (changed) {
+                map.invalidate()
+            }
         }
     )
 

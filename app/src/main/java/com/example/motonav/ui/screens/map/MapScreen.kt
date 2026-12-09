@@ -81,25 +81,6 @@ import com.example.motonav.data.model.RouteSelection
 import com.example.motonav.di.AppModule
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.*
-import com.example.motonav.ui.theme.CautionYellow
-import com.example.motonav.ui.theme.*
-import com.example.motonav.ui.theme.ErrorRed
-import com.example.motonav.ui.theme.*
-import com.example.motonav.ui.theme.MotoBlueAccent
-import com.example.motonav.ui.theme.*
-import com.example.motonav.ui.theme.MotoBorder
-import com.example.motonav.ui.theme.*
-import com.example.motonav.ui.theme.MotoCardBackground
-import com.example.motonav.ui.theme.*
-import com.example.motonav.ui.theme.MotoDarkBackground
-import com.example.motonav.ui.theme.*
-import com.example.motonav.ui.theme.MotoDarkBlueSurface
-import com.example.motonav.ui.theme.*
-import com.example.motonav.ui.theme.MotoSurfaceVariant
-import com.example.motonav.ui.theme.*
-import com.example.motonav.ui.theme.TextPrimary
-import com.example.motonav.ui.theme.*
-import com.example.motonav.ui.theme.TextSecondary
 import com.example.motonav.viewmodel.MapViewModel
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -120,6 +101,25 @@ fun MapScreen(
     val aiState by aiCopilotViewModel.uiState.collectAsState()
     var mapViewInstance by remember { mutableStateOf<MapView?>(null) }
     var hasCenteredOnUserLocation by remember { mutableStateOf(false) }
+
+    val altRouteOverlay = remember { mutableStateOf<Polyline?>(null) }
+    val activeRouteOverlay = remember { mutableStateOf<Polyline?>(null) }
+    val userMarkerOverlay = remember { mutableStateOf<Marker?>(null) }
+    val destMarkerOverlay = remember { mutableStateOf<Marker?>(null) }
+
+    val lastActivePoints = remember { mutableStateOf<List<com.example.motonav.data.model.NavigationCoordinate>>(emptyList()) }
+    val lastAltPoints = remember { mutableStateOf<List<com.example.motonav.data.model.NavigationCoordinate>>(emptyList()) }
+    val lastRouteMode = remember { mutableStateOf<RouteSelection?>(null) }
+    val lastCurrentPos = remember { mutableStateOf<com.example.motonav.data.model.NavigationCoordinate?>(null) }
+    val lastDestPos = remember { mutableStateOf<com.example.motonav.data.model.NavigationCoordinate?>(null) }
+    val lastZoomedRouteSize = remember { mutableStateOf(0) }
+
+    DisposableEffect(mapViewInstance) {
+        mapViewInstance?.onResume()
+        onDispose {
+            mapViewInstance?.onPause()
+        }
+    }
 
     LaunchedEffect(state.destinationPosition, state.distanceKm) {
         if (state.destinationPosition != null && state.distanceKm > 0) {
@@ -223,83 +223,139 @@ fun MapScreen(
                         setTextSize(10)
                     })
 
+                    val altLine = Polyline(this).apply {
+                        outlinePaint.color = AndroidColor.argb(120, 100, 116, 139)
+                        outlinePaint.strokeWidth = 9f
+                        outlinePaint.strokeCap = Paint.Cap.ROUND
+                        outlinePaint.strokeJoin = Paint.Join.ROUND
+                        title = "Alternative Route"
+                        isVisible = false
+                    }
+                    altRouteOverlay.value = altLine
+                    overlays.add(altLine)
+
+                    val activeLine = Polyline(this).apply {
+                        outlinePaint.color = AndroidColor.rgb(209, 213, 219)
+                        outlinePaint.strokeWidth = 14f
+                        outlinePaint.strokeCap = Paint.Cap.ROUND
+                        outlinePaint.strokeJoin = Paint.Join.ROUND
+                        isVisible = false
+                    }
+                    activeRouteOverlay.value = activeLine
+                    overlays.add(activeLine)
+
+                    val uMarker = Marker(this).apply {
+                        title = "My Current Location"
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                        isEnabled = false
+                    }
+                    userMarkerOverlay.value = uMarker
+                    overlays.add(uMarker)
+
+                    val dMarker = Marker(this).apply {
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                        isEnabled = false
+                    }
+                    destMarkerOverlay.value = dMarker
+                    overlays.add(dMarker)
+
                     mapViewInstance = this
                 }
             },
             update = { map ->
-                // Clean existing dynamic markers & route lines
-                map.overlays.removeAll { it is Polyline || it is Marker }
+                var needsInvalidate = false
 
-                // 1. Draw Real OSRM Road Routes (Selected + Alternative)
+                // 1. Draw Real OSRM Road Routes (Selected + Alternative) only when changed
                 val unselectedPolyline = if (state.selectedRouteMode == RouteSelection.SCENIC) {
                     state.fastestPolyline
                 } else {
                     state.scenicPolyline
                 }
 
-                // Draw unselected alternative route first (translucent gray/blue)
-                if (unselectedPolyline.size >= 2) {
-                    val altPoints = unselectedPolyline.map { GeoPoint(it.latitude, it.longitude) }
-                    val altLine = Polyline(map).apply {
-                        setPoints(altPoints)
-                        outlinePaint.color = AndroidColor.argb(120, 100, 116, 139)
-                        outlinePaint.strokeWidth = 9f
-                        outlinePaint.strokeCap = Paint.Cap.ROUND
-                        outlinePaint.strokeJoin = Paint.Join.ROUND
-                        title = "Alternative Route"
-                    }
-                    map.overlays.add(altLine)
-                }
-
-                // Draw selected active route on top (vibrant highlight)
-                if (state.routePolyline.size >= 2) {
-                    val points = state.routePolyline.map { GeoPoint(it.latitude, it.longitude) }
-                    val isScenicSelected = state.selectedRouteMode == RouteSelection.SCENIC
-                    val routeLine = Polyline(map).apply {
-                        setPoints(points)
-                        outlinePaint.color = if (isScenicSelected) AndroidColor.rgb(14, 165, 233) else AndroidColor.rgb(59, 130, 246)
-                        outlinePaint.strokeWidth = 14f
-                        outlinePaint.strokeCap = Paint.Cap.ROUND
-                        outlinePaint.strokeJoin = Paint.Join.ROUND
-                        title = if (isScenicSelected) "Scenic Route AI" else "Fastest Route"
-                    }
-                    map.overlays.add(routeLine)
-
-                    // Zoom to show complete route
-                    try {
-                        val bbox = BoundingBox.fromGeoPoints(points)
-                        map.post {
-                            try {
-                                map.zoomToBoundingBox(bbox, true, MapConfig.DEFAULT_ROUTE_PADDING)
-                            } catch (_: Exception) {}
+                if (lastAltPoints.value !== unselectedPolyline) {
+                    lastAltPoints.value = unselectedPolyline
+                    altRouteOverlay.value?.let { altLine ->
+                        if (unselectedPolyline.size >= 2) {
+                            altLine.setPoints(unselectedPolyline.map { GeoPoint(it.latitude, it.longitude) })
+                            altLine.isVisible = true
+                        } else {
+                            altLine.setPoints(emptyList())
+                            altLine.isVisible = false
                         }
-                    } catch (e: Exception) {
-                        Log.e("MotoNav", "BoundingBox error: ${e.message}")
                     }
+                    needsInvalidate = true
                 }
 
-                // 2. Current Location Marker (Only when real device GPS location is available)
-                if (state.hasRealLocation && (state.currentPosition.latitude != 0.0 || state.currentPosition.longitude != 0.0)) {
-                    val userMarker = Marker(map).apply {
-                        position = GeoPoint(state.currentPosition.latitude, state.currentPosition.longitude)
-                        title = "My Current Location"
-                        snippet = "GPS: %.4f, %.4f".format(state.currentPosition.latitude, state.currentPosition.longitude)
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                if (lastActivePoints.value !== state.routePolyline || lastRouteMode.value != state.selectedRouteMode) {
+                    val pointsChanged = lastActivePoints.value !== state.routePolyline
+                    lastActivePoints.value = state.routePolyline
+                    lastRouteMode.value = state.selectedRouteMode
+
+                    activeRouteOverlay.value?.let { routeLine ->
+                        if (state.routePolyline.size >= 2) {
+                            val points = state.routePolyline.map { GeoPoint(it.latitude, it.longitude) }
+                            val isScenicSelected = state.selectedRouteMode == RouteSelection.SCENIC
+                            routeLine.setPoints(points)
+                            routeLine.outlinePaint.color = if (isScenicSelected) AndroidColor.rgb(229, 231, 235) else AndroidColor.rgb(156, 163, 175)
+                            routeLine.title = if (isScenicSelected) "Scenic Route AI" else "Fastest Route"
+                            routeLine.isVisible = true
+
+                            if (pointsChanged && lastZoomedRouteSize.value != points.size) {
+                                lastZoomedRouteSize.value = points.size
+                                try {
+                                    val bbox = BoundingBox.fromGeoPoints(points)
+                                    map.post {
+                                        try {
+                                            map.zoomToBoundingBox(bbox, true, MapConfig.DEFAULT_ROUTE_PADDING)
+                                        } catch (_: Exception) {}
+                                    }
+                                } catch (e: Exception) {
+                                    Log.e("MotoNav", "BoundingBox error: ${e.message}")
+                                }
+                            }
+                        } else {
+                            routeLine.setPoints(emptyList())
+                            routeLine.isVisible = false
+                            lastZoomedRouteSize.value = 0
+                        }
                     }
-                    map.overlays.add(userMarker)
+                    needsInvalidate = true
                 }
 
-                // 3. Destination Marker
-                state.destinationPosition?.let { dest ->
-                    val destMarker = Marker(map).apply {
-                        position = GeoPoint(dest.latitude, dest.longitude)
-                        title = state.destinationName.take(50).ifBlank { "Destination" }
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                // 2. Current Location Marker (Only when real device GPS location changes)
+                if (lastCurrentPos.value != state.currentPosition) {
+                    lastCurrentPos.value = state.currentPosition
+                    userMarkerOverlay.value?.let { userMarker ->
+                        if (state.hasRealLocation && (state.currentPosition.latitude != 0.0 || state.currentPosition.longitude != 0.0)) {
+                            userMarker.position = GeoPoint(state.currentPosition.latitude, state.currentPosition.longitude)
+                            userMarker.snippet = "GPS: %.4f, %.4f".format(state.currentPosition.latitude, state.currentPosition.longitude)
+                            userMarker.isEnabled = true
+                        } else {
+                            userMarker.isEnabled = false
+                        }
                     }
-                    map.overlays.add(destMarker)
+                    needsInvalidate = true
                 }
 
-                map.invalidate()
+                // 3. Destination Marker (Only when destination changes)
+                if (lastDestPos.value != state.destinationPosition) {
+                    lastDestPos.value = state.destinationPosition
+                    destMarkerOverlay.value?.let { destMarker ->
+                        val dest = state.destinationPosition
+                        if (dest != null) {
+                            destMarker.position = GeoPoint(dest.latitude, dest.longitude)
+                            destMarker.title = state.destinationName.take(50).ifBlank { "Destination" }
+                            destMarker.isEnabled = true
+                        } else {
+                            destMarker.isEnabled = false
+                        }
+                    }
+                    needsInvalidate = true
+                }
+
+                if (needsInvalidate) {
+                    map.invalidate()
+                }
             }
         )
 

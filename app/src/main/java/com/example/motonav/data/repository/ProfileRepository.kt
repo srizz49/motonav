@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -40,7 +41,9 @@ class ProfileRepository(
     init {
         CoroutineScope(Dispatchers.IO).launch {
             if (dataStoreManager == null) return@launch
-            dataStoreManager.userIdFlow.collect { userId ->
+            dataStoreManager.userIdFlow
+                .distinctUntilChanged()
+                .collect { userId ->
                 val userName = dataStoreManager.userNameFlow.first()
                 val userEmail = dataStoreManager.userEmailFlow.first()
                 if (userId.isNotBlank()) {
@@ -173,9 +176,16 @@ class ProfileRepository(
         return try {
             val updatedList = bikesMutex.withLock {
                 val current = _bikes.value.toMutableList()
-                val existingIdx = current.indexOfFirst { it.id == scopedBike.id }
+                val existingIdx = current.indexOfFirst { b ->
+                    b.id == scopedBike.id ||
+                        (scopedBike.registrationNumber.isNotBlank() &&
+                            b.registrationNumber.equals(scopedBike.registrationNumber, ignoreCase = true) &&
+                            b.make.equals(scopedBike.make, ignoreCase = true) &&
+                            b.model.equals(scopedBike.model, ignoreCase = true))
+                }
+                val finalId = if (existingIdx >= 0) current[existingIdx].id else scopedBike.id
                 val shouldBeDefault = scopedBike.isDefault || (current.isEmpty() && existingIdx == -1)
-                val normalizedBike = scopedBike.copy(isDefault = shouldBeDefault)
+                val normalizedBike = scopedBike.copy(id = finalId, isDefault = shouldBeDefault)
 
                 if (normalizedBike.isDefault) {
                     for (i in current.indices) {
