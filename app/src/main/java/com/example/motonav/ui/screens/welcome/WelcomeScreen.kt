@@ -1,5 +1,6 @@
 package com.example.motonav.ui.screens.welcome
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,25 +12,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.motonav.R
 import com.example.motonav.navigation.Screen
 import com.example.motonav.ui.theme.MotoBlueAccent
-import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
 import com.example.motonav.ui.theme.MotoOnAccent
 import com.example.motonav.ui.theme.MotoOrange
@@ -52,24 +52,23 @@ fun WelcomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(30.dp))
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
-                        .size(110.dp)
-                        .background(MotoCardBackground, shape = RoundedCornerShape(24.dp)),
+                        .size(130.dp)
+                        .clip(RoundedCornerShape(26.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Navigation,
-                        contentDescription = "Welcome Icon",
-                        tint = MotoOrange,
-                        modifier = Modifier.size(60.dp)
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_motonav_app_logo),
+                        contentDescription = "Welcome Emblem Logo",
+                        modifier = Modifier.size(130.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
                 Text(
                     text = "Welcome to MotoNav",
@@ -120,7 +119,7 @@ fun WelcomeScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                androidx.compose.material3.TextButton(
+                TextButton(
                     onClick = {
                         navController.navigate(Screen.Home.route) {
                             popUpTo(Screen.Welcome.route) { inclusive = true }
