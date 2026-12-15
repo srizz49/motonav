@@ -4,7 +4,7 @@ import { Bolt, CheckCircle2, Fuel, Search, Sparkles } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardSkeleton, Input, useToast } from '../../components/ui';
 import { LeafletMap } from '../../components/map/LeafletMap';
 import { mapService } from '../../services/mapService';
-import { scoreOsrmRoute, type ScenicRouteScored } from '../../utils/scenicScoring';
+import { scenicService, type ScenicRouteScored } from '../../services/scenicService';
 
 export const ScenicRoutesPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -26,34 +26,31 @@ export const ScenicRoutesPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
 
   const analyzeDestination = useCallback(
-    async (origin: [number, number], dest: [number, number]) => {
+    async (origin: [number, number], dest: [number, number], nameOverride?: string) => {
       setIsLoading(true);
       try {
-        const res = await mapService.calculateRoutes(origin[0], origin[1], dest[0], dest[1], true);
-        if (res.code !== 'Ok' || !res.routes || res.routes.length === 0) {
-          showToast('No routes returned by OSRM.', 'error');
-          return;
-        }
-        const fastestKm = res.routes[0].distance / 1000;
-        const scored = res.routes.map((r, idx) => scoreOsrmRoute(r, fastestKm, idx));
-        setFastest(scored[0]);
-        if (scored.length > 1) {
-          const bestScenic = scored
-            .slice(1)
-            .reduce((best, cur) => (cur.scenicScore > best.scenicScore ? cur : best), scored[1]);
-          setScenic(bestScenic);
+        const res = await scenicService.compareRoutes(
+          origin[0],
+          origin[1],
+          dest[0],
+          dest[1],
+          nameOverride || destName || 'Destination'
+        );
+        setFastest(res.fastestRoute);
+        if (res.scenicRoute) {
+          setScenic(res.scenicRoute);
           setSelected('SCENIC');
         } else {
           setScenic(null);
           setSelected('FASTEST');
         }
       } catch {
-        showToast('Failed to fetch OSRM route alternatives.', 'error');
+        showToast('Failed to analyze routes from shared MotoNav backend.', 'error');
       } finally {
         setIsLoading(false);
       }
     },
-    [showToast]
+    [destName, showToast]
   );
 
   useEffect(() => {
@@ -88,9 +85,10 @@ export const ScenicRoutesPage: React.FC = () => {
       }
       const p = places[0];
       const dest: [number, number] = [Number(p.lat), Number(p.lon)];
+      const label = p.display_name.split(',').slice(0, 2).join(', ');
       setDestCoord(dest);
-      setDestName(p.display_name.split(',').slice(0, 2).join(', '));
-      await analyzeDestination(gpsLocation, dest);
+      setDestName(label);
+      await analyzeDestination(gpsLocation, dest, label);
     } catch {
       showToast('Search failed.', 'error');
       setIsLoading(false);
@@ -185,14 +183,48 @@ export const ScenicRoutesPage: React.FC = () => {
             )}
 
             {activeRoute && (
-              <Button
-                variant="secondary"
-                className="w-full"
-                leftIcon={<Fuel className="w-4 h-4 text-[#10B981]" />}
-                onClick={() => navigate(`/fuel?dist=${activeRoute.distanceKm}`)}
-              >
-                Calculate Fuel for {activeRoute.distanceKm} km
-              </Button>
+              <>
+                {activeRoute.breakdown.length > 0 && (
+                  <Card>
+                    <CardContent className="pt-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                          Score Breakdown ({selected})
+                        </span>
+                        <span className="text-[11px] text-[var(--text-secondary)]">
+                          {activeRoute.envDataAvailable ? 'Live OSM + OSRM' : 'OSRM Proxy'}
+                        </span>
+                      </div>
+                      {activeRoute.breakdown.map((b) => (
+                        <div key={b.factor} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[var(--text-primary)] font-medium">
+                              {b.factor} ({b.weightPercent}%)
+                            </span>
+                            <span className="font-bold text-[var(--accent-bright)]">{b.score}/100</span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-[var(--bg-deep)] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[var(--accent)]"
+                              style={{ width: `${b.score}%` }}
+                            />
+                          </div>
+                          <p className="text-[11px] text-[var(--text-secondary)]">{b.detail}</p>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
+
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  leftIcon={<Fuel className="w-4 h-4 text-[#10B981]" />}
+                  onClick={() => navigate(`/fuel?dist=${activeRoute.distanceKm}`)}
+                >
+                  Calculate Fuel for {activeRoute.distanceKm} km
+                </Button>
+              </>
             )}
           </div>
 

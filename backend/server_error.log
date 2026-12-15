@@ -1,0 +1,302 @@
+(node:17864) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+MySQL Query Error:  SQL: SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1
+API Processing Error: AggregateError: 
+    at queryDb (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:26:35)
+    at IncomingMessage.<anonymous> (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:361:38)
+    at IncomingMessage.emit (node:events:514:20)
+    at endReadableNT (node:internal/streams/readable:2147:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNREFUSED',
+  fatal: true,
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3306
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3306
+    }
+  ]
+}
+MySQL Query Error:  SQL: SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1
+API Processing Error: AggregateError: 
+    at queryDb (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:26:35)
+    at IncomingMessage.<anonymous> (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:361:38)
+    at IncomingMessage.emit (node:events:514:20)
+    at endReadableNT (node:internal/streams/readable:2147:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNREFUSED',
+  fatal: true,
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3306
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3306
+    }
+  ]
+}
+MySQL Query Error:  SQL: SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1
+API Processing Error: AggregateError: 
+    at queryDb (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:26:35)
+    at IncomingMessage.<anonymous> (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:361:38)
+    at IncomingMessage.emit (node:events:514:20)
+    at endReadableNT (node:internal/streams/readable:2147:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNREFUSED',
+  fatal: true,
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3306
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3306
+    }
+  ]
+}
+MySQL Query Error:  SQL: SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1
+API Processing Error: AggregateError: 
+    at queryDb (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:26:35)
+    at IncomingMessage.<anonymous> (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:361:38)
+    at IncomingMessage.emit (node:events:514:20)
+    at endReadableNT (node:internal/streams/readable:2147:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNREFUSED',
+  fatal: true,
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3306
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3306
+    }
+  ]
+}
+MySQL Query Error:  SQL: SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1
+API Processing Error: AggregateError: 
+    at queryDb (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:26:35)
+    at IncomingMessage.<anonymous> (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:361:38)
+    at IncomingMessage.emit (node:events:514:20)
+    at endReadableNT (node:internal/streams/readable:2147:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNREFUSED',
+  fatal: true,
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3306
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3306
+    }
+  ]
+}
+MySQL Query Error:  SQL: SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1
+API Processing Error: AggregateError: 
+    at queryDb (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:26:35)
+    at IncomingMessage.<anonymous> (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:361:38)
+    at IncomingMessage.emit (node:events:514:20)
+    at endReadableNT (node:internal/streams/readable:2147:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNREFUSED',
+  fatal: true,
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3306
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3306
+    }
+  ]
+}
+MySQL Query Error:  SQL: SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1
+API Processing Error: AggregateError: 
+    at queryDb (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:26:35)
+    at IncomingMessage.<anonymous> (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:361:38)
+    at IncomingMessage.emit (node:events:514:20)
+    at endReadableNT (node:internal/streams/readable:2147:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNREFUSED',
+  fatal: true,
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3306
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3306
+    }
+  ]
+}
+MySQL Query Error:  SQL: SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1
+API Processing Error: AggregateError: 
+    at queryDb (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:26:35)
+    at IncomingMessage.<anonymous> (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:361:38)
+    at IncomingMessage.emit (node:events:514:20)
+    at endReadableNT (node:internal/streams/readable:2147:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNREFUSED',
+  fatal: true,
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3306
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3306
+    }
+  ]
+}
+MySQL Query Error:  SQL: SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1
+API Processing Error: AggregateError: 
+    at queryDb (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:26:35)
+    at IncomingMessage.<anonymous> (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:361:38)
+    at IncomingMessage.emit (node:events:514:20)
+    at endReadableNT (node:internal/streams/readable:2147:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNREFUSED',
+  fatal: true,
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3306
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3306
+    }
+  ]
+}
+MySQL Query Error:  SQL: SELECT price_per_litre FROM fuel_prices ORDER BY updated_at DESC LIMIT 1
+API Processing Error: AggregateError: 
+    at queryDb (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:26:35)
+    at IncomingMessage.<anonymous> (C:\Users\SCAD LAB\AndroidStudioProjects\MyApplication\motonav\backend\server.js:361:38)
+    at IncomingMessage.emit (node:events:514:20)
+    at endReadableNT (node:internal/streams/readable:2147:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNREFUSED',
+  fatal: true,
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3306
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3306
+        at createConnectionError (node:net:2125:14)
+        at afterConnectMultiple (node:net:2155:16) {
+      errno: -4078,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3306
+    }
+  ]
+}

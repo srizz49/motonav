@@ -3,6 +3,7 @@ const url = require('url');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+const { compareScenicRoutes } = require('./scenicScorer');
 
 const PORT = 3000;
 
@@ -287,6 +288,32 @@ const server = http.createServer((req, res) => {
                     }
                 };
                 return sendResponse(true, "Success", routeData);
+            }
+
+            // 6b. Shared Scenic Route AI Comparison (Single source of truth for Web & Android)
+            if (pathname === '/motonav_api/api/routes/scenic-compare' && req.method === 'POST') {
+                const originLat = Number(jsonBody.originLat);
+                const originLon = Number(jsonBody.originLon);
+                const destLat = Number(jsonBody.destLat);
+                const destLon = Number(jsonBody.destLon);
+                const destinationName = jsonBody.destinationName || 'Destination';
+
+                if (!Number.isFinite(originLat) || !Number.isFinite(originLon) || !Number.isFinite(destLat) || !Number.isFinite(destLon)) {
+                    return sendResponse(false, 'Valid originLat, originLon, destLat, destLon are required.', null, 400);
+                }
+
+                try {
+                    const comparison = await compareScenicRoutes({
+                        originLat,
+                        originLon,
+                        destLat,
+                        destLon,
+                        destinationName,
+                    });
+                    return sendResponse(true, 'Scenic route analysis complete', comparison);
+                } catch (scenicErr) {
+                    return sendResponse(false, scenicErr.message || 'Scenic route analysis failed', null, 502);
+                }
             }
 
             // 7. Rides: Get & Record

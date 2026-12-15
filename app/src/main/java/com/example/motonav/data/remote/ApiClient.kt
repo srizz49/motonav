@@ -12,7 +12,7 @@ object ApiClient {
 
     private const val BASE_URL = "http://127.0.0.1:3000/motonav_api/"
 
-    private val ipList = listOf("127.0.0.1", "172.23.55.88", "192.168.21.1", "192.168.107.1", "10.0.2.2")
+    private val ipList = listOf("127.0.0.1", "10.0.2.2", "172.23.55.88", "192.168.21.1", "192.168.107.1")
 
     // Fast multi-IP fallback interceptor (2-second timeout per attempt)
     private val hostFallbackInterceptor = Interceptor { chain ->
@@ -43,8 +43,8 @@ object ApiClient {
         .addInterceptor(hostFallbackInterceptor)
         .addInterceptor(loggingInterceptor)
         .connectTimeout(2, TimeUnit.SECONDS)
-        .readTimeout(5, TimeUnit.SECONDS)
-        .writeTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(10, TimeUnit.SECONDS)
         .build()
 
     val apiService: MotoNavApiService by lazy {

@@ -1,7 +1,9 @@
 package com.example.motonav.data.remote
 
 import com.example.motonav.data.model.Bike
+import com.example.motonav.data.model.NavigationCoordinate
 import com.example.motonav.data.model.RideHistory
+import com.example.motonav.data.model.RouteFeatures
 import com.example.motonav.data.model.User
 import retrofit2.Response
 import retrofit2.http.Body
@@ -59,4 +61,51 @@ interface MotoNavApiService {
 
     @GET("api/fuel/stations.php")
     suspend fun getFuelData(): Response<ApiResponse<FuelResponse>>
+
+    @POST("api/routes/scenic-compare")
+    suspend fun compareScenicRoutes(
+        @Body request: ScenicCompareRequest
+    ): Response<ApiResponse<ScenicCompareDataDto>>
 }
+
+data class ScenicCompareRequest(
+    val originLat: Double,
+    val originLon: Double,
+    val destLat: Double,
+    val destLon: Double,
+    val destinationName: String
+)
+
+data class ScenicBreakdownDto(
+    val factor: String = "",
+    val weightPercent: Int = 0,
+    val score: Int = 0,
+    val detail: String = ""
+)
+
+data class BackendScenicRouteDto(
+    val routeIndex: Int = 0,
+    val polyline: List<NavigationCoordinate> = emptyList(),
+    val distanceKm: Double = 0.0,
+    val durationMins: Int = 1,
+    val scenicScore: Int = 0,
+    val curveDensityScore: Float = 0f,
+    val elevationVariationScore: Float = 0f,
+    val naturalAreaScore: Float = 0f,
+    val urbanDensityScore: Float = 0f,
+    val roadTypeScore: Float = 0f,
+    val efficiencyScore: Float = 0f,
+    val detourPercent: Double = 0.0,
+    val scenicReasons: List<String> = emptyList(),
+    val breakdown: List<ScenicBreakdownDto> = emptyList(),
+    val envDataAvailable: Boolean = false,
+    val greenerySource: String = "",
+    val routeFeatures: RouteFeatures = RouteFeatures(0, 0f, 0f, 0f, 0, 0f, 0.0, 0)
+)
+
+data class ScenicCompareDataDto(
+    val destinationName: String = "Destination",
+    val fastestRoute: BackendScenicRouteDto,
+    val scenicRoute: BackendScenicRouteDto? = null,
+    val scoringEngineVersion: String = ""
+)
