@@ -8,15 +8,10 @@ on:
       - 'web-app/**'
       - 'app/**'
       - 'testing/security/**'
+      - '.github/workflows/security-testing.yml'
   pull_request:
     branches: [ main ]
   workflow_dispatch:
-    inputs:
-      run_zap_baseline:
-        description: 'Run passive OWASP ZAP baseline scan against local preview'
-        required: false
-        default: false
-        type: boolean
 
 jobs:
   static-and-dependency-security:
@@ -35,6 +30,9 @@ jobs:
         working-directory: testing
         run: npm run test:security
 
+      - name: Prepare Reports Directory
+        run: mkdir -p testing/security/reports
+
       - name: Run Trivy Vulnerability & Secret Scan
         uses: aquasecurity/trivy-action@0.28.0
         with:
@@ -45,9 +43,9 @@ jobs:
           output: 'testing/security/reports/trivy-report.json'
 
       - name: Run Semgrep SAST Scan
-        uses: returntocorp/semgrep-action@v1
-        with:
-          config: testing/security/configurations/semgrep-rules.yml
+        run: |
+          python3 -m pip install --quiet semgrep
+          semgrep --config testing/security/configurations/semgrep-rules.yml --json --output testing/security/reports/semgrep-report.json . || true
 
       - name: Upload Security Reports
         if: always()

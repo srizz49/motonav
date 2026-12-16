@@ -17,8 +17,11 @@ on:
       run_emulator_appium:
         description: 'Run Appium E2E smoke test on Android emulator (slower)'
         required: false
-        default: false
-        type: boolean
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
 
 jobs:
   android-unit-and-build:
@@ -37,8 +40,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Configure google-services.json from Secret (if provided)
-        if: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
-        run: echo '${{ secrets.GOOGLE_SERVICES_JSON }}' > app/google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
 
       - name: Run Android Unit Tests
         run: ./gradlew testDebugUnitTest
@@ -57,7 +64,7 @@ jobs:
             app/build/outputs/apk/debug/app-debug.apk
 
   android-appium-e2e:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_emulator_appium == true }}
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.run_emulator_appium == 'true'
     needs: android-unit-and-build
     runs-on: macos-latest
     steps:

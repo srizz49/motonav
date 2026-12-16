@@ -47,7 +47,7 @@ jobs:
 
       - name: Run Playwright Tests against Vite Preview
         run: |
-          cd web-app && npx vite preview --host 127.0.0.1 --port 5173 &
+          (cd web-app && npx vite preview --host 127.0.0.1 --port 5173) &
           sleep 3
           cd testing && WEB_BASE_URL=http://127.0.0.1:5173 npm run test:web
 
