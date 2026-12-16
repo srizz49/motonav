@@ -50,10 +50,10 @@ jobs:
       - name: Run Android Unit Tests
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest
+          ./gradlew testDebugUnitTest -Dorg.gradle.java.home="$JAVA_HOME"
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug -Dorg.gradle.java.home="$JAVA_HOME"
 
       - name: Upload Unit Test & APK Artifacts
         if: always()
