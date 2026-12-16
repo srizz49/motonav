@@ -48,7 +48,9 @@ jobs:
           fi
 
       - name: Run Android Unit Tests
-        run: ./gradlew testDebugUnitTest
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug

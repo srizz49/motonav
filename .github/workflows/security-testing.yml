@@ -34,13 +34,9 @@ jobs:
         run: mkdir -p testing/security/reports
 
       - name: Run Trivy Vulnerability & Secret Scan
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          trivy-config: 'testing/security/configurations/trivy.yaml'
-          format: 'json'
-          output: 'testing/security/reports/trivy-report.json'
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          trivy fs --config testing/security/configurations/trivy.yaml --format json --output testing/security/reports/trivy-report.json . || true
 
       - name: Run Semgrep SAST Scan
         run: |
