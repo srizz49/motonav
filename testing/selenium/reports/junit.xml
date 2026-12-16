@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="MotoNav Selenium WebDriver E2E Suite" tests="6" failures="0" skipped="0" time="7.748">
+  <testcase classname="MotoNav Selenium WebDriver E2E Suite" name="SEL-001 - Launch /login on Desktop (1440x900) &amp; Verify Moto Nav Heading" time="0.685"/>
+  <testcase classname="MotoNav Selenium WebDriver E2E Suite" name="SEL-002 - Dark/Light Theme Toggle Switches data-theme Attribute" time="0.054"/>
+  <testcase classname="MotoNav Selenium WebDriver E2E Suite" name="SEL-003 - Register Page Enforces Password Length &amp; Uppercase Validation" time="0.625"/>
+  <testcase classname="MotoNav Selenium WebDriver E2E Suite" name="SEL-004 - Protected Routes Redirect Unauthenticated Users to /login" time="1.173"/>
+  <testcase classname="MotoNav Selenium WebDriver E2E Suite" name="SEL-005 - Responsive Mobile Viewport (390x844) Has No Horizontal Overflow" time="0.845"/>
+  <testcase classname="MotoNav Selenium WebDriver E2E Suite" name="SEL-006 - Basic Semantic Accessibility &amp; Zero SEVERE Console Errors" time="0.003"/>
+</testsuite>

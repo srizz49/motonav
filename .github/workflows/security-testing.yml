@@ -38,10 +38,13 @@ jobs:
           curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
           trivy fs --config testing/security/configurations/trivy.yaml --format json --output testing/security/reports/trivy-report.json . || true
 
-      - name: Run Semgrep SAST Scan
+      - name: Run Semgrep, Bandit, pip-audit & detect-secrets
         run: |
-          python3 -m pip install --quiet semgrep
+          python3 -m pip install --quiet semgrep bandit pip-audit detect-secrets
           semgrep --config testing/security/configurations/semgrep-rules.yml --json --output testing/security/reports/semgrep-report.json . || true
+          bandit -r testing/api -f json -o testing/security/reports/bandit-report.json || true
+          pip-audit -r testing/api/requirements.txt -f json -o testing/security/reports/pip-audit-report.json || true
+          detect-secrets scan --exclude-files 'node_modules|\.gradle|package-lock\.json' > testing/security/reports/detect-secrets.json || true
 
       - name: Upload Security Reports
         if: always()

@@ -1,0 +1,63 @@
+{
+  "suiteName": "MotoNav Selenium WebDriver E2E Suite",
+  "generatedAt": "2026-12-16T05:23:43.412Z",
+  "durationMs": 7748,
+  "total": 6,
+  "executed": 6,
+  "passed": 6,
+  "failed": 0,
+  "blocked": 0,
+  "notExecuted": 0,
+  "passPercentage": 100,
+  "metadata": {},
+  "results": [
+    {
+      "id": "SEL-001",
+      "name": "Launch /login on Desktop (1440x900) & Verify Moto Nav Heading",
+      "mode": "Automated (Selenium)",
+      "status": "PASS",
+      "durationMs": 685,
+      "details": "OK"
+    },
+    {
+      "id": "SEL-002",
+      "name": "Dark/Light Theme Toggle Switches data-theme Attribute",
+      "mode": "Automated (Selenium)",
+      "status": "PASS",
+      "durationMs": 54,
+      "details": "OK"
+    },
+    {
+      "id": "SEL-003",
+      "name": "Register Page Enforces Password Length & Uppercase Validation",
+      "mode": "Automated (Selenium)",
+      "status": "PASS",
+      "durationMs": 625,
+      "details": "OK"
+    },
+    {
+      "id": "SEL-004",
+      "name": "Protected Routes Redirect Unauthenticated Users to /login",
+      "mode": "Automated (Selenium)",
+      "status": "PASS",
+      "durationMs": 1173,
+      "details": "OK"
+    },
+    {
+      "id": "SEL-005",
+      "name": "Responsive Mobile Viewport (390x844) Has No Horizontal Overflow",
+      "mode": "Automated (Selenium)",
+      "status": "PASS",
+      "durationMs": 845,
+      "details": "OK"
+    },
+    {
+      "id": "SEL-006",
+      "name": "Basic Semantic Accessibility & Zero SEVERE Console Errors",
+      "mode": "Automated (Selenium)",
+      "status": "PASS",
+      "durationMs": 3,
+      "details": "OK"
+    }
+  ]
+}

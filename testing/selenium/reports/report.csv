@@ -1,0 +1,7 @@
+ID,Name,Type,Status,DurationMs,Details
+"SEL-001","Launch /login on Desktop (1440x900) & Verify Moto Nav Heading","Automated (Selenium)","PASS",685,"OK"
+"SEL-002","Dark/Light Theme Toggle Switches data-theme Attribute","Automated (Selenium)","PASS",54,"OK"
+"SEL-003","Register Page Enforces Password Length & Uppercase Validation","Automated (Selenium)","PASS",625,"OK"
+"SEL-004","Protected Routes Redirect Unauthenticated Users to /login","Automated (Selenium)","PASS",1173,"OK"
+"SEL-005","Responsive Mobile Viewport (390x844) Has No Horizontal Overflow","Automated (Selenium)","PASS",845,"OK"
+"SEL-006","Basic Semantic Accessibility & Zero SEVERE Console Errors","Automated (Selenium)","PASS",3,"OK"
