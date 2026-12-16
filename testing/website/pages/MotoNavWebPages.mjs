@@ -17,14 +17,14 @@ export class AuthWebPage {
 
   async submitLogin(email, password) {
     await this.page.getByLabel(/email/i).fill(email);
-    await this.page.getByLabel(/password/i).fill(password);
+    await this.page.getByLabel('Password', { exact: true }).fill(password);
     await this.page.getByRole('button', { name: /sign in/i }).click();
   }
 
   async submitRegister(name, email, password) {
     await this.page.getByLabel(/name/i).fill(name);
     await this.page.getByLabel(/email/i).fill(email);
-    await this.page.getByLabel(/password/i).fill(password);
+    await this.page.getByLabel('Password', { exact: true }).fill(password);
     await this.page.getByRole('button', { name: /create account|register|sign up/i }).click();
   }
 }
