@@ -18,7 +18,7 @@ export class AuthWebPage {
   async submitLogin(email, password) {
     await this.page.getByLabel(/email/i).fill(email);
     await this.page.getByLabel('Password', { exact: true }).fill(password);
-    await this.page.getByRole('button', { name: /sign in/i }).click();
+    await this.page.getByRole('button', { name: /log in|sign in/i }).click();
   }
 
   async submitRegister(name, email, password) {
