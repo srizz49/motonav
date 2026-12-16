@@ -1,0 +1,14 @@
+severity:
+  - CRITICAL
+  - HIGH
+  - MEDIUM
+scan:
+  scanners:
+    - vuln
+    - secret
+    - misconfig
+  skip-dirs:
+    - "**/node_modules/**"
+    - "**/.gradle/**"
+    - "**/build/**"
+    - "**/dist/**"

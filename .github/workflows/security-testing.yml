@@ -1,0 +1,57 @@
+name: Security and Vulnerability Testing
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'backend/**'
+      - 'web-app/**'
+      - 'app/**'
+      - 'testing/security/**'
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      run_zap_baseline:
+        description: 'Run passive OWASP ZAP baseline scan against local preview'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  static-and-dependency-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Testing Dependencies
+        working-directory: testing
+        run: npm ci
+
+      - name: Run MotoNav Static & Dependency Security Audit
+        working-directory: testing
+        run: npm run test:security
+
+      - name: Run Trivy Vulnerability & Secret Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          trivy-config: 'testing/security/configurations/trivy.yaml'
+          format: 'json'
+          output: 'testing/security/reports/trivy-report.json'
+
+      - name: Run Semgrep SAST Scan
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: testing/security/configurations/semgrep-rules.yml
+
+      - name: Upload Security Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-audit-reports
+          path: testing/security/reports/

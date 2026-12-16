@@ -1,0 +1,15 @@
+node_modules/
+.env
+mobile/reports/*.html
+mobile/reports/*.json
+mobile/reports/*.xml
+mobile/reports/*.png
+website/reports/
+playwright-report/
+test-results/
+security/reports/*.html
+security/reports/*.json
+security/reports/*.xml
+performance/reports/*.html
+performance/reports/*.json
+performance/reports/*.xml

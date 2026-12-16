@@ -1,0 +1,22 @@
+rules:
+  - id: motonav-hardcoded-secret
+    patterns:
+      - pattern-either:
+          - pattern: const $KEY = "AIza..."
+          - pattern: val $KEY = "AIza..."
+          - pattern: password = "..."
+    message: Potential hardcoded credential or API key detected. Use environment variables or Secrets Manager.
+    languages: [javascript, typescript, kotlin]
+    severity: WARNING
+
+  - id: motonav-permissive-cors
+    pattern: res.setHeader('Access-Control-Allow-Origin', '*')
+    message: Wildcard CORS header allows any origin to read API responses. Restrict to trusted web origins in production.
+    languages: [javascript]
+    severity: WARNING
+
+  - id: motonav-sql-template-concat
+    pattern: queryDb(`...${...}...`)
+    message: Avoid string interpolation in SQL queries; use parameterized placeholders (?).
+    languages: [javascript]
+    severity: ERROR

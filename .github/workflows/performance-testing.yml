@@ -1,0 +1,58 @@
+name: Load and Performance Testing
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'k6 test profile'
+        required: true
+        default: 'load'
+        type: choice
+        options:
+          - load
+          - stress
+          - spike
+          - endurance
+      max_vus:
+        description: 'Max virtual users for Node controlled load runner (1-15)'
+        required: false
+        default: '10'
+
+jobs:
+  controlled-performance-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Backend & Testing Dependencies
+        run: |
+          cd backend && npm ci
+          cd ../testing && npm ci
+
+      - name: Start Backend Server & Run Controlled Load Test
+        env:
+          PERF_MAX_VUS: ${{ inputs.max_vus }}
+        run: |
+          cd backend && node server.js &
+          sleep 2
+          cd ../testing && npm run test:perf
+
+      - name: Run k6 Benchmark (if installed)
+        if: always()
+        uses: grafana/setup-k6-action@v1
+      - name: Execute k6 Script
+        if: always()
+        env:
+          PERF_SCENARIO: ${{ inputs.scenario }}
+          API_BASE_URL: http://127.0.0.1:3000/motonav_api
+        run: k6 run --summary-export=testing/performance/reports/k6-summary.json testing/performance/scripts/motonav-k6-suite.js || true
+
+      - name: Upload Performance Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-reports
+          path: testing/performance/reports/

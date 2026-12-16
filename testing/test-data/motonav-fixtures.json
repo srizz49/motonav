@@ -1,0 +1,54 @@
+{
+  "project": "MotoNav",
+  "platforms": ["Android (Kotlin + Jetpack Compose)", "Website (React 19 + TypeScript + Vite)", "Backend (Node.js + MySQL + Firebase)"],
+  "routes": {
+    "web": ["/login", "/register", "/", "/map", "/routes", "/garage", "/fuel", "/rides", "/weather", "/copilot", "/profile", "/settings"],
+    "android": [
+      "splash", "welcome", "onboarding", "signup", "login", "permissions",
+      "home", "map", "destination_search", "location_selection", "route_comparison",
+      "fastest_route_details", "scenic_route", "route_stops", "pre_ride_summary",
+      "active_navigation", "navigation_details", "fuel_calculator", "fuel_cost_results",
+      "fuel_stations", "explore", "saved_places", "my_rides", "rider_profile",
+      "bike_garage", "add_edit_bike", "weather", "ai_copilot", "settings"
+    ]
+  },
+  "sampleCoordinates": {
+    "pune": { "lat": 18.5204, "lon": 73.8567, "name": "Pune" },
+    "lonavala": { "lat": 18.7557, "lon": 73.4091, "name": "Lonavala" },
+    "mahabaleshwar": { "lat": 17.9237, "lon": 73.6586, "name": "Mahabaleshwar" }
+  },
+  "sampleBikes": [
+    {
+      "make": "Royal Enfield",
+      "model": "Himalayan 450",
+      "year": 2025,
+      "engineCc": 452,
+      "mileageKmpl": 30.0,
+      "fuelTankCapacityLitres": 17.0,
+      "registrationNumber": "MH12QA4500"
+    },
+    {
+      "make": "KTM",
+      "model": "390 Adventure",
+      "year": 2024,
+      "engineCc": 399,
+      "mileageKmpl": 28.0,
+      "fuelTankCapacityLitres": 14.5,
+      "registrationNumber": "MH14QA0390"
+    }
+  ],
+  "copilotPrompts": [
+    "How much fuel for 220 km?",
+    "What is (245 * 18) + 10?",
+    "Convert 120 km to miles",
+    "Why is my motorcycle engine overheating?",
+    "How does countersteering work?",
+    "What is photosynthesis?"
+  ],
+  "invalidInputs": {
+    "emails": ["invalid-email", "user@", "@domain.com", "user@domain", ""],
+    "passwords": ["short", "alllowercase1", "1234567", "nouppercase!1"],
+    "xssPayloads": ["<script>alert(1)</script>", "\"><img src=x onerror=alert(1)>"],
+    "sqliPayloads": ["' OR '1'='1", "admin'--", "1; DROP TABLE users;--"]
+  }
+}

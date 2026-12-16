@@ -1,0 +1,8 @@
+ID,Name,Type,Status,DurationMs,Details
+"SEC-001","Static Private Key & Cloud Secret Exposure Scan","Automated (Static)","PASS",194,"No private keys or AWS keys found"
+"SEC-002","AndroidManifest Cleartext Traffic & Backup Policy Audit","Automated (Static)","FAIL",0,"usesCleartextTraffic=true, allowBackup=true (expected false for release hardening)"
+"SEC-003","Backend SQL Parameterization Check","Automated (Static)","PASS",1,"All queryDb calls use parameterized placeholders"
+"SEC-004","Backend CORS Origin Restriction Check","Automated (Static)","FAIL",2,"Wildcard Access-Control-Allow-Origin: * found in backend/server.js"
+"SEC-005","Dependency Vulnerability Scan (web-app)","Automated (npm audit)","FAIL",10715,"high+critical=4, moderate=0"
+"SEC-006","Dependency Vulnerability Scan (backend)","Automated (npm audit)","PASS",1050,"high+critical=0, moderate=0"
+"SEC-007","Local API Security Header Check (X-Content-Type-Options)","Automated (Dynamic)","BLOCKED",48,"Local backend not running at http://localhost:3000/motonav_api (fetch failed)"

@@ -1,0 +1,20 @@
+{
+  "name": "motonav-testing-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated QA Automation, Security, Performance, and Excel Test Management Framework for MotoNav",
+  "scripts": {
+    "generate:excel": "node test-cases/generate-excel.mjs",
+    "validate:suite": "node test-cases/validate-suite.mjs",
+    "test:web": "npx playwright test --config=website/config/playwright.config.mjs",
+    "test:mobile:appium": "node mobile/tests/run-appium-suite.mjs",
+    "test:security": "node security/scanners/run-security-audit.mjs",
+    "test:perf": "node performance/scripts/run-controlled-perf.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "exceljs": "^4.4.0",
+    "js-yaml": "^4.1.0",
+    "webdriverio": "^9.12.0"
+  }
+}
