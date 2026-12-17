@@ -4,6 +4,7 @@ const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { compareScenicRoutes } = require('./scenicScorer');
+const { generateCustomCopilotReply } = require('./copilotAi');
 
 const PORT = 3000;
 
@@ -314,6 +315,27 @@ const server = http.createServer((req, res) => {
                 } catch (scenicErr) {
                     return sendResponse(false, scenicErr.message || 'Scenic route analysis failed', null, 502);
                 }
+            }
+
+            // 6c. Shared Custom MotoNav AI Copilot (100% Gemini-Free, Own AI)
+            if (pathname === '/motonav_api/api/copilot/chat' && req.method === 'POST') {
+                const prompt = jsonBody.prompt || '';
+                if (!String(prompt).trim()) {
+                    return sendResponse(false, 'Prompt is required.', null, 400);
+                }
+                const reply = await generateCustomCopilotReply({
+                    prompt: String(prompt),
+                    history: Array.isArray(jsonBody.history) ? jsonBody.history : [],
+                    bikeContext: jsonBody.bikeContext || '',
+                    weatherContext: jsonBody.weatherContext || '',
+                    locationContext: jsonBody.locationContext || '',
+                    mileageKmpl: jsonBody.mileageKmpl,
+                    tankLitres: jsonBody.tankLitres,
+                    petrolPrice: jsonBody.petrolPrice,
+                    ridesCount: jsonBody.ridesCount,
+                    totalDistanceKm: jsonBody.totalDistanceKm,
+                });
+                return sendResponse(true, 'Success', { reply, engine: 'motonav-custom-ai-v1' });
             }
 
             // 7. Rides: Get & Record

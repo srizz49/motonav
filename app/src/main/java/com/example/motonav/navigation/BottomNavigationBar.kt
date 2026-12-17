@@ -50,7 +50,8 @@ fun BottomNavigationBar(navController: NavController, modifier: Modifier = Modif
         Screen.Login.route,
         Screen.SignUp.route,
         Screen.Permissions.route,
-        Screen.ActiveNavigation.route
+        Screen.ActiveNavigation.route,
+        Screen.AiCopilot.route
     )
 
     if (currentRoute in hideOnRoutes) return

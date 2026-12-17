@@ -18,8 +18,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -27,6 +30,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -52,16 +57,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.example.motonav.ui.theme.CardBorderColor
-import com.example.motonav.ui.theme.MotoCardBackground
-import com.example.motonav.ui.theme.MotoDarkBackground
-import com.example.motonav.ui.theme.MotoLightGreyBright
-import com.example.motonav.ui.theme.MotoLightGreyGlow
-import com.example.motonav.ui.theme.MotoOnAccent
-import com.example.motonav.ui.theme.MotoSurfaceVariant
-import com.example.motonav.ui.theme.TextPrimary
-import com.example.motonav.ui.theme.TextSecondary
-import com.example.motonav.ui.theme.motoLightGlow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -75,18 +70,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.motonav.ai.LocalLlmStatus
 import com.example.motonav.data.model.ChatMessage
-import com.example.motonav.ui.theme.MotoBlueAccent
+import com.example.motonav.ui.theme.CardBorderColor
 import com.example.motonav.ui.theme.MotoCardBackground
 import com.example.motonav.ui.theme.MotoDarkBackground
-import com.example.motonav.ui.theme.MotoDarkBlueSurface
+import com.example.motonav.ui.theme.MotoLightGreyBright
+import com.example.motonav.ui.theme.MotoLightGreyGlow
+import com.example.motonav.ui.theme.MotoOnAccent
 import com.example.motonav.ui.theme.MotoSurfaceVariant
 import com.example.motonav.ui.theme.TextPrimary
 import com.example.motonav.ui.theme.TextSecondary
+import com.example.motonav.ui.theme.motoLightGlow
 import com.example.motonav.viewmodel.AiCopilotViewModel
 
 @Composable
@@ -95,13 +96,20 @@ fun AiCopilotScreen(
     viewModel: AiCopilotViewModel
 ) {
     val context = LocalContext.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
-    var showApiKeyDialog by remember { mutableStateOf(false) }
 
-    // Initialize Text-To-Speech engine
+    // Initialize Text-To-Speech engine & local on-device LLM status
     LaunchedEffect(Unit) {
         viewModel.initVoice(context)
+        viewModel.initLocalLlm(context)
+    }
+
+    val modelPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        uri?.let { viewModel.importLocalLlmModel(it) }
     }
 
     // Auto-scroll to latest message
@@ -123,10 +131,20 @@ fun AiCopilotScreen(
         }
     }
 
+    val handleSend = {
+        if (state.inputText.isNotBlank() && !state.isLoading) {
+            keyboardController?.hide()
+            viewModel.sendMessage()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MotoDarkBackground)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
             .padding(16.dp)
     ) {
         // Top Header
@@ -163,31 +181,14 @@ fun AiCopilotScreen(
                         )
                     }
                     Text(
-                        text = if (state.geminiApiKey.isNotBlank()) "✦ Powered by Gemini Cloud AI" else "⚡ Universal Motorcycle & Travel AI",
+                        text = "🤖 100% On-Device Offline ML Copilot Engine",
                         fontSize = 11.sp,
-                        color = if (state.geminiApiKey.isNotBlank()) MotoLightGreyGlow else TextSecondary
+                        color = MotoLightGreyGlow
                     )
                 }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { showApiKeyDialog = true }) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(if (state.geminiApiKey.isNotBlank()) MotoLightGreyGlow else MotoSurfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.VpnKey,
-                            contentDescription = "Gemini API Key",
-                            tint = if (state.geminiApiKey.isNotBlank()) MotoOnAccent else TextSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-
                 IconButton(onClick = { viewModel.toggleVoice() }) {
                     Icon(
                         imageVector = if (state.isVoiceEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
@@ -206,6 +207,36 @@ fun AiCopilotScreen(
                     )
                 }
             }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Compact On-Device LLM Status Banner
+        val llmLabel = when (val st = state.llmStatus) {
+            is LocalLlmStatus.Ready -> "✅ ${st.modelName} (${st.sizeMb} MB)"
+            is LocalLlmStatus.Loading -> "⏳ Loading on-device LLM into memory..."
+            is LocalLlmStatus.Importing -> "📥 Importing local .task model (${st.progressPercent} MB)..."
+            is LocalLlmStatus.UnsupportedDevice -> "ℹ️ ${st.reason}"
+            is LocalLlmStatus.Error -> "⚠️ ${st.message}"
+            is LocalLlmStatus.NotDownloaded -> "📦 On-Device Knowledge Active • Tap to load .task LLM"
+        }
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(enabled = state.llmStatus is LocalLlmStatus.NotDownloaded || state.llmStatus is LocalLlmStatus.Error) {
+                    modelPickerLauncher.launch(arrayOf("*/*"))
+                },
+            shape = RoundedCornerShape(10.dp),
+            color = MotoCardBackground,
+            border = BorderStroke(1.dp, CardBorderColor)
+        ) {
+            Text(
+                text = llmLabel,
+                fontSize = 11.sp,
+                color = TextSecondary,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            )
         }
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -280,7 +311,7 @@ fun AiCopilotScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Bottom Input Row
+        // Bottom Input Row (Adjusts smoothly above keyboard with imePadding)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -295,6 +326,8 @@ fun AiCopilotScreen(
                         color = TextSecondary
                     )
                 },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { handleSend() }),
                 modifier = Modifier.weight(1f),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MotoLightGreyGlow,
@@ -351,7 +384,7 @@ fun AiCopilotScreen(
                     )
                     .clip(CircleShape)
                     .clickable(enabled = state.inputText.isNotBlank() && !state.isLoading) {
-                        viewModel.sendMessage()
+                        handleSend()
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -362,87 +395,6 @@ fun AiCopilotScreen(
                     modifier = Modifier.size(18.dp)
                 )
             }
-        }
-
-        // Gemini Cloud AI Key Dialog
-        if (showApiKeyDialog) {
-            var tempKey by remember { mutableStateOf(state.geminiApiKey) }
-            AlertDialog(
-                onDismissRequest = { showApiKeyDialog = false },
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            tint = MotoLightGreyGlow,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Google Gemini AI Key", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    }
-                },
-                text = {
-                    Column {
-                        Text(
-                            "Connect Google Gemini Cloud AI to unlock unrestricted ChatGPT/Gemini conversational intelligence for all questions.",
-                            fontSize = 12.5.sp,
-                            color = TextSecondary,
-                            lineHeight = 17.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        OutlinedButton(
-                            onClick = {
-                                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/app/apikey"))
-                                context.startActivity(browserIntent)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            border = BorderStroke(1.dp, CardBorderColor),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = MotoLightGreyGlow, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Get Free Gemini Key (AI Studio)", color = MotoLightGreyGlow, fontSize = 12.sp)
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        OutlinedTextField(
-                            value = tempKey,
-                            onValueChange = { tempKey = it },
-                            placeholder = { Text("Paste AIzaSy... API key", color = TextSecondary, fontSize = 12.sp) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary,
-                                focusedBorderColor = MotoLightGreyGlow,
-                                unfocusedBorderColor = CardBorderColor,
-                                focusedContainerColor = MotoSurfaceVariant,
-                                unfocusedContainerColor = MotoSurfaceVariant
-                            ),
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            viewModel.updateGeminiApiKey(tempKey)
-                            showApiKeyDialog = false
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = MotoLightGreyGlow)
-                    ) {
-                        Text("Save Key", color = MotoOnAccent)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showApiKeyDialog = false }) {
-                        Text("Close", color = TextSecondary)
-                    }
-                },
-                containerColor = MotoCardBackground
-            )
         }
     }
 }

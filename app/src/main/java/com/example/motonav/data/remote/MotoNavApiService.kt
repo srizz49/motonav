@@ -66,7 +66,29 @@ interface MotoNavApiService {
     suspend fun compareScenicRoutes(
         @Body request: ScenicCompareRequest
     ): Response<ApiResponse<ScenicCompareDataDto>>
+
+    @POST("api/copilot/chat")
+    suspend fun chatWithCopilot(
+        @Body request: CopilotChatRequest
+    ): Response<ApiResponse<CopilotChatDataDto>>
 }
+
+data class CopilotChatRequest(
+    val prompt: String,
+    val bikeContext: String = "",
+    val weatherContext: String = "",
+    val locationContext: String = "",
+    val mileageKmpl: Double = 35.0,
+    val tankLitres: Double = 15.0,
+    val petrolPrice: Double = 104.5,
+    val ridesCount: Int = 0,
+    val totalDistanceKm: Double = 0.0
+)
+
+data class CopilotChatDataDto(
+    val reply: String = "",
+    val engine: String = "motonav-custom-ai-v1"
+)
 
 data class ScenicCompareRequest(
     val originLat: Double,

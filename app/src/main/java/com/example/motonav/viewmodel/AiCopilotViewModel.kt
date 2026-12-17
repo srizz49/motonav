@@ -1,8 +1,10 @@
 package com.example.motonav.viewmodel
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.motonav.ai.LocalLlmStatus
 import com.example.motonav.data.local.DataStoreManager
 import com.example.motonav.data.model.ChatMessage
 import com.example.motonav.data.model.QuickPrompt
@@ -22,7 +24,7 @@ data class AiCopilotUiState(
     val isVoiceEnabled: Boolean = true,
     val routeBriefing: String = "",
     val isLoadingBriefing: Boolean = false,
-    val geminiApiKey: String = "",
+    val llmStatus: LocalLlmStatus = LocalLlmStatus.NotDownloaded,
     val quickPrompts: List<QuickPrompt> = listOf(
         QuickPrompt("🌦️", "Weather Safety", "Is it safe to ride in today's weather?"),
         QuickPrompt("🛞", "Tire Pressure", "What should my motorcycle tire pressure be?"),
@@ -54,24 +56,20 @@ class AiCopilotViewModel(
                 _uiState.value = _uiState.value.copy(messages = msgList)
             }
         }
-        val ds = dataStoreManager ?: try { AppModule.dataStoreManagerInstance } catch (e: Exception) { null }
-        if (ds != null) {
-            viewModelScope.launch {
-                ds.geminiApiKeyFlow.collect { key ->
-                    _uiState.value = _uiState.value.copy(geminiApiKey = key)
-                    repository.setApiKey(key)
-                }
+        viewModelScope.launch {
+            repository.llmStatus.collect { status ->
+                _uiState.value = _uiState.value.copy(llmStatus = status)
             }
         }
     }
 
-    fun updateGeminiApiKey(key: String) {
-        val trimmed = key.trim()
-        _uiState.value = _uiState.value.copy(geminiApiKey = trimmed)
-        repository.setApiKey(trimmed)
+    fun initLocalLlm(context: Context) {
+        repository.initLocalLlm(context.applicationContext)
+    }
+
+    fun importLocalLlmModel(uri: Uri) {
         viewModelScope.launch {
-            val ds = dataStoreManager ?: try { AppModule.dataStoreManagerInstance } catch (e: Exception) { null }
-            ds?.setGeminiApiKey(trimmed)
+            repository.importLocalModel(uri)
         }
     }
 
@@ -107,11 +105,17 @@ class AiCopilotViewModel(
 
             val locationContext = weatherData.locationName.ifBlank { "" }
 
+            val bikeList = try { AppModule.profileRepository.bikes.value } catch (_: Exception) { emptyList() }
+            val activeBike = bikeList.find { it.isDefault } ?: bikeList.firstOrNull()
+            val bikeContext = activeBike?.let {
+                "${it.make} ${it.model} (${it.mileageKmpl} km/L, ${it.fuelTankCapacityLitres} L tank)"
+            } ?: ""
+
             val responseText = repository.sendMessage(
                 userPrompt = promptToSend,
                 locationContext = locationContext,
                 weatherContext = weatherContext,
-                bikeContext = ""
+                bikeContext = bikeContext
             )
 
             _uiState.value = _uiState.value.copy(isLoading = false)
@@ -169,5 +173,6 @@ class AiCopilotViewModel(
     override fun onCleared() {
         super.onCleared()
         voiceManager?.shutdown()
+        repository.releaseLlm()
     }
 }
